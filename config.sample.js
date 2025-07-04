@@ -11,5 +11,9 @@ module.exports = {
   PORT: 3000,
 
   // Enable verbose logging (debug level) - defaults to false
-  VERBOSE_LOGS: false
+  VERBOSE_LOGS: false,
+
+  // Slow request reporting threshold in milliseconds (optional - defaults to 1000ms)
+  // Requests taking longer than this will be logged regardless of VERBOSE_LOGS setting
+  SLOW_REQUEST_THRESHOLD: 1000
 };

@@ -11,13 +11,15 @@
         book: {},
         isLoading: false,
         toolbarVisible: true,
-        keySpy: true // TEMPORARY: Enable key spy for Kindle page turn detection
+        keySpy: true, // TEMPORARY: Enable key spy for Kindle page turn detection
+        touchEnabled: true, // Flag for touch navigation
+        isPageAVisible: true // Track which image is currently visible
     };
 
     // DOM elements
     var elements = {
-        currentPageImg: null,
-        nextPageImg: null,
+        pageA: null,
+        pageB: null,
         pageInfo: null,
         currentPageSpan: null,
         totalPagesSpan: null,
@@ -29,6 +31,10 @@
         touchZoneCenter: null,
         btnBack: null,
         btnMenu: null,
+        dropdownMenu: null,
+        menuHome: null,
+        menuTouchToggle: null,
+        touchCheck: null,
         readerMain: null
     };
 
@@ -44,8 +50,8 @@
         }
 
         // Get existing DOM elements
-        elements.currentPageImg = document.getElementById('current-page-img');
-        elements.nextPageImg = document.getElementById('next-page-img');
+        elements.pageA = document.getElementById('page-a');
+        elements.pageB = document.getElementById('page-b');
         elements.currentPageSpan = document.getElementById('current-page');
         elements.totalPagesSpan = document.getElementById('total-pages');
         elements.toolbar = document.getElementById('toolbar');
@@ -54,6 +60,10 @@
         elements.touchZoneLeft = document.getElementById('touch-left');
         elements.touchZoneRight = document.getElementById('touch-right');
         elements.btnMenu = document.getElementById('menu-btn');
+        elements.dropdownMenu = document.getElementById('dropdown-menu');
+        elements.menuHome = document.getElementById('menu-home');
+        elements.menuTouchToggle = document.getElementById('menu-touch-toggle');
+        elements.touchCheck = document.getElementById('touch-check');
         elements.readerMain = document.getElementById('reader-main');
 
         // Convert existing controls to floating style
@@ -73,6 +83,15 @@
 
         // Hide toolbar initially for full-screen experience
         hideToolbar();
+
+        // Initialize touch zones based on state
+        updateTouchZones();
+
+        // Initialize menu text
+        updateMenuText();
+
+        // Initialize menu check state
+        updateTouchCheckIcon();
 
         console.log('Full-screen manga reader initialized');
     }
@@ -115,23 +134,50 @@
 
         // Touch zones for navigation
         if (elements.touchZoneLeft) {
-            elements.touchZoneLeft.addEventListener('click', function() {
-                goToPreviousPage();
+            elements.touchZoneLeft.addEventListener('click', function(e) {
+                if (state.touchEnabled) {
+                    goToPreviousPage();
+                }
             });
         }
 
         if (elements.touchZoneRight) {
-            elements.touchZoneRight.addEventListener('click', function() {
-                goToNextPage();
+            elements.touchZoneRight.addEventListener('click', function(e) {
+                if (state.touchEnabled) {
+                    goToNextPage();
+                }
             });
         }
 
         // Menu button
         if (elements.btnMenu) {
-            elements.btnMenu.addEventListener('click', function() {
-                toggleToolbar();
+            elements.btnMenu.addEventListener('click', function(e) {
+                e.stopPropagation();
+                toggleDropdownMenu();
             });
         }
+
+        // Menu items
+        if (elements.menuHome) {
+            elements.menuHome.addEventListener('click', function() {
+                goToHome();
+                hideDropdownMenu();
+            });
+        }
+
+        if (elements.menuTouchToggle) {
+            elements.menuTouchToggle.addEventListener('click', function() {
+                toggleTouchNavigation();
+                hideDropdownMenu();
+            });
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (elements.dropdownMenu && !elements.dropdownMenu.contains(e.target)) {
+                hideDropdownMenu();
+            }
+        });
 
         // Keyboard navigation
         document.addEventListener('keydown', function(e) {
@@ -219,22 +265,22 @@
 
     function optimizeImageDisplay() {
         // Make both images full screen
-        if (elements.currentPageImg) {
-            elements.currentPageImg.style.width = '100vw';
-            elements.currentPageImg.style.height = '100vh';
-            elements.currentPageImg.style.objectFit = 'contain';
-            elements.currentPageImg.style.position = 'absolute';
-            elements.currentPageImg.style.top = '0';
-            elements.currentPageImg.style.left = '0';
+        if (elements.pageA) {
+            elements.pageA.style.width = '100vw';
+            elements.pageA.style.height = '100vh';
+            elements.pageA.style.objectFit = 'contain';
+            elements.pageA.style.position = 'absolute';
+            elements.pageA.style.top = '0';
+            elements.pageA.style.left = '0';
         }
 
-        if (elements.nextPageImg) {
-            elements.nextPageImg.style.width = '100vw';
-            elements.nextPageImg.style.height = '100vh';
-            elements.nextPageImg.style.objectFit = 'contain';
-            elements.nextPageImg.style.position = 'absolute';
-            elements.nextPageImg.style.top = '0';
-            elements.nextPageImg.style.left = '0';
+        if (elements.pageB) {
+            elements.pageB.style.width = '100vw';
+            elements.pageB.style.height = '100vh';
+            elements.pageB.style.objectFit = 'contain';
+            elements.pageB.style.position = 'absolute';
+            elements.pageB.style.top = '0';
+            elements.pageB.style.left = '0';
         }
     }
 
@@ -279,28 +325,24 @@
         }
 
         var nextPageNumber = state.currentPage + 1;
+        var visibleImg = state.isPageAVisible ? elements.pageA : elements.pageB;
+        var hiddenImg = state.isPageAVisible ? elements.pageB : elements.pageA;
 
-        // Check if next page is already loaded in nextPageImg
-        if (elements.nextPageImg && elements.nextPageImg.src &&
-            elements.nextPageImg.src.includes('/pages/' + nextPageNumber)) {
+        // Check if hidden image has the next page loaded
+        if (hiddenImg.src && hiddenImg.src.includes('/pages/' + nextPageNumber)) {
+            // Simply toggle visibility
+            visibleImg.style.visibility = 'hidden';
+            hiddenImg.style.visibility = 'visible';
 
-            // Instantly swap the images - no loading time!
-            var tempSrc = elements.currentPageImg.src;
-            var tempAlt = elements.currentPageImg.alt;
-
-            elements.currentPageImg.src = elements.nextPageImg.src;
-            elements.currentPageImg.alt = elements.nextPageImg.alt;
-            elements.currentPageImg.style.display = 'block';
-
-            // Hide the next page image
-            elements.nextPageImg.style.display = 'none';
+            // Toggle which image is visible
+            state.isPageAVisible = !state.isPageAVisible;
 
             // Update state
             state.currentPage = nextPageNumber;
             updatePageInfo();
             updateReadProgress(nextPageNumber);
 
-            // Preload the new next page
+            // Preload next page
             preloadNextPage();
 
             console.log('Swapped to page:', nextPageNumber);
@@ -316,8 +358,37 @@
         }
 
         var prevPageNumber = state.currentPage - 1;
-        // For previous page, we need to load directly since we only preload next
-        loadPageDirectly(prevPageNumber);
+        var visibleImg = state.isPageAVisible ? elements.pageA : elements.pageB;
+        var hiddenImg = state.isPageAVisible ? elements.pageB : elements.pageA;
+
+        // Start loading the previous page into the currently hidden image
+        state.isLoading = true;
+        showLoading();
+
+        hiddenImg.onload = function() {
+            // Rotate visibility
+            visibleImg.style.visibility = 'hidden';
+            hiddenImg.style.visibility = 'visible';
+            state.isPageAVisible = !state.isPageAVisible;
+
+            state.currentPage = prevPageNumber;
+            updatePageInfo();
+            hideLoading();
+            state.isLoading = false;
+
+            // Update read progress on Komga server
+            updateReadProgress(prevPageNumber);
+        };
+
+        hiddenImg.onerror = function() {
+            console.error('Failed to load page:', prevPageNumber);
+            hideLoading();
+            state.isLoading = false;
+        };
+
+        // Load the previous page into the hidden image
+        hiddenImg.src = '/api/books/' + state.bookId + '/pages/' + prevPageNumber;
+        hiddenImg.alt = 'Page ' + prevPageNumber;
     }
 
     function loadPageDirectly(pageNumber) {
@@ -328,18 +399,10 @@
         state.isLoading = true;
         showLoading();
 
-        var imageUrl = '/api/books/' + state.bookId + '/pages/' + pageNumber;
+        var visibleImg = state.isPageAVisible ? elements.pageA : elements.pageB;
 
-        // Create new image to test loading
-        var img = new Image();
-        img.onload = function() {
-            if (elements.currentPageImg) {
-                elements.currentPageImg.src = imageUrl;
-                elements.currentPageImg.alt = 'Page ' + pageNumber;
-                elements.currentPageImg.style.display = 'block';
-                optimizeImageDisplay();
-            }
-
+        visibleImg.onload = function() {
+            visibleImg.style.visibility = 'visible';
             state.currentPage = pageNumber;
             updatePageInfo();
             hideLoading();
@@ -348,40 +411,41 @@
             // Update read progress on Komga server
             updateReadProgress(pageNumber);
 
-            // Preload next page after loading current
-            preloadNextPage();
+            // Only preload next page if this wasn't called from swapToPreviousPage
+            if (!state.isLoading) {
+                preloadNextPage();
+            }
         };
 
-        img.onerror = function() {
+        visibleImg.onerror = function() {
             console.error('Failed to load page:', pageNumber);
             hideLoading();
             state.isLoading = false;
         };
 
-        img.src = imageUrl;
+        visibleImg.src = '/api/books/' + state.bookId + '/pages/' + pageNumber;
+        visibleImg.alt = 'Page ' + pageNumber;
     }
 
     function preloadNextPage() {
         var nextPageNumber = state.currentPage + 1;
+        var hiddenImg = state.isPageAVisible ? elements.pageB : elements.pageA;
 
-        if (nextPageNumber > state.totalPages || !elements.nextPageImg) {
+        if (nextPageNumber > state.totalPages) {
             return;
         }
 
-        var imageUrl = '/api/books/' + state.bookId + '/pages/' + nextPageNumber;
-
-        // Load the next page into the hidden next-page-img element
-        elements.nextPageImg.onload = function() {
+        hiddenImg.onload = function() {
             console.log('Preloaded page:', nextPageNumber);
         };
 
-        elements.nextPageImg.onerror = function() {
+        hiddenImg.onerror = function() {
             console.error('Failed to preload page:', nextPageNumber);
         };
 
-        elements.nextPageImg.src = imageUrl;
-        elements.nextPageImg.alt = 'Page ' + nextPageNumber;
-        elements.nextPageImg.style.display = 'none'; // Keep hidden until swap
+        hiddenImg.src = '/api/books/' + state.bookId + '/pages/' + nextPageNumber;
+        hiddenImg.alt = 'Page ' + nextPageNumber;
+        hiddenImg.style.visibility = 'hidden';
     }
 
     function goToNextPage() {
@@ -456,6 +520,56 @@
         }
     }
 
+    function toggleTouchNavigation() {
+        state.touchEnabled = !state.touchEnabled;
+        updateTouchZones();
+        updateMenuText();
+    }
+
+    function updateTouchZones() {
+        if (elements.touchZoneLeft && elements.touchZoneRight) {
+            if (state.touchEnabled) {
+                elements.touchZoneLeft.style.pointerEvents = 'auto';
+                elements.touchZoneRight.style.pointerEvents = 'auto';
+            } else {
+                elements.touchZoneLeft.style.pointerEvents = 'none';
+                elements.touchZoneRight.style.pointerEvents = 'none';
+            }
+        }
+    }
+
+    function updateTouchCheckIcon() {
+        if (elements.touchCheck) {
+            elements.touchCheck.style.visibility = state.touchEnabled ? 'hidden' : 'visible';
+        }
+    }
+
+    function toggleDropdownMenu() {
+        if (elements.dropdownMenu) {
+            var isVisible = elements.dropdownMenu.style.display !== 'none';
+            elements.dropdownMenu.style.display = isVisible ? 'none' : 'block';
+        }
+    }
+
+    function hideDropdownMenu() {
+        if (elements.dropdownMenu) {
+            elements.dropdownMenu.style.display = 'none';
+        }
+    }
+
+    function updateMenuText() {
+        if (elements.menuTouchToggle) {
+            elements.menuTouchToggle.innerHTML = '<span>' +
+                (state.touchEnabled ? 'Disable' : 'Enable') +
+                ' Touch Zones</span>';
+        }
+    }
+
+    function goToHome() {
+        // Navigate to the root URL
+        window.location.href = '/';
+    }
+
     // Public API
     window.MangaReader = {
         nextPage: goToNextPage,
@@ -464,6 +578,7 @@
         toggleToolbar: toggleToolbar,
         showToolbar: showToolbar,
         hideToolbar: hideToolbar,
+        toggleTouchNavigation: toggleTouchNavigation,
         state: state,
         // TEMPORARY: Key spy controls
         enableKeySpy: function() {

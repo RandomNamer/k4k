@@ -481,6 +481,10 @@ html, body {
     position: absolute;
     top: 0;
     left: 0;
+    transition: visibility 0s;
+    will-change: visibility;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .kindle-mode .loading-spinner {
@@ -1039,14 +1043,6 @@ html, body {
     justify-content: center;
 }
 
-.page-preload {
-    position: absolute;
-    left: -9999px;
-    top: -9999px;
-    opacity: 0;
-    pointer-events: none;
-}
-
 /* Touch zones for navigation */
 .touch-zone {
     position: absolute;
@@ -1291,4 +1287,13 @@ html, body {
     .btn-menu {
         right: 0.5rem;
     }
+}
+
+.kindle-mode .touch-zone,
+.kindle-mode .touch-zone-center,
+.kindle-mode .touch-zone-left,
+.kindle-mode .touch-zone-right {
+    -webkit-tap-highlight-color: transparent !important;
+    tap-highlight-color: transparent !important;
+    background: transparent !important;
 }

@@ -7,6 +7,7 @@ const app = express();
 const KOMGA_API = config.KOMGA_API;
 const TOKEN = config.TOKEN;
 const VERBOSE_LOGS = config.VERBOSE_LOGS || false;
+const SLOW_REQUEST_THRESHOLD = config.SLOW_REQUEST_THRESHOLD || 1000;
 
 // Unified logging function
 // isDebug: true for debug level, false for info level
@@ -17,12 +18,35 @@ function log(message, isDebug = false) {
   console.log(message);
 }
 
+// Slow request reporting middleware
+function slowRequestReporter(req, res, next) {
+  const startTime = Date.now();
+
+  // Override res.end to capture when the response finishes
+  const originalEnd = res.end;
+  res.end = function(...args) {
+    const duration = Date.now() - startTime;
+
+    if (duration > SLOW_REQUEST_THRESHOLD) {
+      // Always log slow requests, regardless of verbose setting
+      console.log(`SLOW REQUEST: ${req.method} ${req.originalUrl} took ${duration}ms (threshold: ${SLOW_REQUEST_THRESHOLD}ms)`);
+    }
+
+    originalEnd.apply(this, args);
+  };
+
+  next();
+}
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use('/static', express.static(path.join(__dirname, 'public')));
 
 // Parse JSON bodies for API requests
 app.use(express.json());
+
+// Add slow request reporting middleware
+app.use(slowRequestReporter);
 
 // Kindle detection middleware
 function detectKindle(req, res, next) {
@@ -33,7 +57,7 @@ function detectKindle(req, res, next) {
                    /mobile.*safari/i.test(userAgent) && /kindle/i.test(userAgent);
 
   // Also check for e-ink specific indicators
-  const isEink = /e-ink|eink|kindle|kobo|nook|boox|remarkable|supernote/i.test(userAgent);
+  const isEink = /e-ink|eink|kindle|kobo|nook|boox|onyx|remarkable|supernote/i.test(userAgent);
 
   // Add to response locals so it's available in all templates
   res.locals.isKindle = isKindle || isEink;

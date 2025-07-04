@@ -5,6 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title><%= book.metadata.title %> - Reader</title>
     <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .toolbar-right {
+            position: relative;
+        }
+        .dropdown-menu {
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            min-width: 180px;
+            z-index: 1000;
+            margin-top: 4px;
+        }
+        .menu-item {
+            padding: 8px 16px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.2s;
+        }
+        .menu-item:hover {
+            background-color: #f5f5f5;
+        }
+        .menu-item:first-child {
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+        }
+        .menu-item:last-child {
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+        }
+    </style>
 </head>
 <body class="reader-body<%= isKindle ? ' kindle-mode' : '' %>">
     <div class="reader-container">
@@ -26,6 +57,15 @@
             </div>
             <div class="toolbar-right">
                 <button class="btn btn-menu" id="menu-btn">☰</button>
+                <!-- Dropdown menu -->
+                <div class="dropdown-menu" id="dropdown-menu" style="display: none; position: absolute; top: 100%; right: 0;">
+                    <div class="menu-item" id="menu-home">
+                        <span>Back to Home</span>
+                    </div>
+                    <div class="menu-item" id="menu-touch-toggle">
+                        <span>Disable Touch Zones</span>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -37,25 +77,17 @@
 
             <!-- Page image -->
             <div class="page-container" id="page-container">
-                <img id="current-page-img"
+                <img id="page-a"
                      src="/api/books/<%= bookId %>/pages/<%= initialPage %>"
                      alt="Page <%= initialPage %>"
-                     class="page-image">
+                     class="page-image"
+                     style="visibility: visible;">
 
-                <!-- Preload next page -->
-                <% if (initialPage < totalPages) { %>
-                <img id="next-page-img"
-                     src="/api/books/<%= bookId %>/pages/<%= initialPage + 1 %>"
-                     alt="Page <%= initialPage + 1 %>"
-                     class="page-image page-preload"
-                     style="display: none;">
-                <% } else { %>
-                <img id="next-page-img"
-                     src=""
-                     alt=""
-                     class="page-image page-preload"
-                     style="display: none;">
-                <% } %>
+                <img id="page-b"
+                     src="<%= initialPage < totalPages ? `/api/books/${bookId}/pages/${initialPage + 1}` : '' %>"
+                     alt="<%= initialPage < totalPages ? `Page ${initialPage + 1}` : '' %>"
+                     class="page-image"
+                     style="visibility: hidden;">
             </div>
         </div>
 
