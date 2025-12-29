@@ -11,9 +11,16 @@
         book: {},
         isLoading: false,
         toolbarVisible: true,
-        keySpy: true, // TEMPORARY: Enable key spy for Kindle page turn detection
+        keySpy: false, // TEMPORARY: Enable key spy for Kindle page turn detection
         touchEnabled: true, // Flag for touch navigation
-        isPageAVisible: true // Track which image is currently visible
+        isPageAVisible: true, // Track which image is currently visible
+        swipeStartX: 0,
+        swipeStartY: 0,
+        swipeStartTime: 0,
+        isSwiping: false,
+        swipeMinDistance: 50, // Calculated based on window width
+        // swipeMaxVerticalDistance: 100 // Calculated based on window width
+        fullscreenRequested: false // Track if fullscreen has been requested
     };
 
     // DOM elements
@@ -35,7 +42,9 @@
         menuHome: null,
         menuTouchToggle: null,
         touchCheck: null,
-        readerMain: null
+        readerMain: null,
+        indicatorPage: null,
+        indicatorTime: null
     };
 
     // Initialize the reader
@@ -47,6 +56,12 @@
             state.totalPages = window.READER_DATA.totalPages;
             state.pages = window.READER_DATA.pages;
             state.book = window.READER_DATA.book;
+        }
+
+        // Check URL parameters for touchEnabled state
+        var urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('touchEnabled')) {
+            state.touchEnabled = urlParams.get('touchEnabled') === 'true';
         }
 
         // Get existing DOM elements
@@ -65,6 +80,8 @@
         elements.menuTouchToggle = document.getElementById('menu-touch-toggle');
         elements.touchCheck = document.getElementById('touch-check');
         elements.readerMain = document.getElementById('reader-main');
+        elements.indicatorPage = document.getElementById('indicator-page');
+        elements.indicatorTime = document.getElementById('indicator-time');
 
         // Convert existing controls to floating style
         convertToFloatingControls();
@@ -93,7 +110,118 @@
         // Initialize menu check state
         updateTouchCheckIcon();
 
+        // Calculate swipe thresholds based on window width
+        calculateSwipeThresholds();
+
+        // Initialize time indicator
+        updateTimeIndicator();
+        setInterval(updateTimeIndicator, 10000); // Low update frequency for older devices
+
+        // Initialize page indicator
+        updatePageIndicator();
+
+        // Request fullscreen on first user interaction, not working for Kindle.
+        // setupFullscreenOnInteraction();
+
         console.log('Full-screen manga reader initialized');
+    }
+
+    function clientLog(level, type, message, context) {
+        // Log to console
+        var consoleMessage = '[' + (level || 'info').toUpperCase() + '] ' + (type || 'unknown') + ': ' + (message || 'No message');
+        if (context) {
+            consoleMessage += ' (context: ' + context + ')';
+        }
+
+        if (level === 'error') {
+            console.error(consoleMessage);
+        } else {
+            console.log(consoleMessage);
+        }
+
+        // Send to server for logging
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/client-log', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.send(JSON.stringify({
+                level: level || 'info',
+                type: type || 'unknown',
+                message: message || 'No message',
+                context: context || 'unknown',
+                userAgent: navigator.userAgent,
+                timestamp: Date.now(),
+                url: window.location.href
+            }));
+        } catch (logError) {
+            // Silently fail if logging fails
+            console.log('Failed to send log to server:', logError);
+        }
+    }
+
+    function requestFullscreen() {
+        // Only request once
+        if (state.fullscreenRequested) {
+            return;
+        }
+        state.fullscreenRequested = true;
+
+        var element = document.documentElement;
+
+        // Try different fullscreen methods for browser compatibility
+        if (element.requestFullscreen) {
+            element.requestFullscreen().catch(function(err) {
+                // Log permission errors to server
+                clientLog('error', 'permission', err.message || String(err), 'requestFullscreen');
+            });
+        } else if (element.webkitEnterFullScreen ) {
+            // Safari
+            try {
+                element.webkitEnterFullScreen();
+            } catch (err) {
+                clientLog('error', 'permission', err.message || String(err), 'webkitRequestFullscreen');
+            }
+        } else if (element.mozRequestFullScreen) {
+            // Firefox
+            try {
+                element.mozRequestFullScreen();
+            } catch (err) {
+                clientLog('error', 'permission', err.message || String(err), 'mozRequestFullScreen');
+            }
+        } else if (element.msRequestFullscreen) {
+            // IE/Edge
+            try {
+                element.msRequestFullscreen();
+            } catch (err) {
+                clientLog('error', 'permission', err.message || String(err), 'msRequestFullscreen');
+            }
+        } else {
+            clientLog('error', 'permission', 'Fullscreen API not supported', 'requestFullscreen');
+        }
+    }
+
+    function setupFullscreenOnInteraction() {
+        // Request fullscreen on first user interaction (click, touch, or keyboard)
+        var requestFullscreenOnce = function() {
+            if (!state.fullscreenRequested) {
+                requestFullscreen();
+            }
+        };
+
+        // Listen for various user interactions
+        var events = ['click', 'touchstart', 'keydown'];
+        var handler = function(e) {
+            requestFullscreenOnce();
+            // Remove listeners after first interaction
+            events.forEach(function(eventType) {
+                document.removeEventListener(eventType, handler, true);
+            });
+        };
+
+        // Add listeners with capture phase to catch early
+        events.forEach(function(eventType) {
+            document.addEventListener(eventType, handler, true);
+        });
     }
 
     function convertToFloatingControls() {
@@ -210,7 +338,11 @@
         // Handle window resize
         window.addEventListener('resize', function() {
             optimizeImageDisplay();
+            calculateSwipeThresholds();
         });
+
+        // Setup swipe gesture detection
+        setupSwipeGestures();
     }
 
     // TEMPORARY: Key spy function to detect Kindle page turn buttons
@@ -263,6 +395,112 @@
         });
     }
 
+    function calculateSwipeThresholds() {
+        // Calculate thresholds based on window width
+        // Use percentages to scale with screen size
+        var windowWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+
+        // Minimum swipe distance: 5% of screen width, with a minimum of 30px
+        state.swipeMinDistance = Math.max(30, Math.floor(windowWidth * 0.2));
+
+        console.log('Swipe thresholds calculated:', {
+            minDistance: state.swipeMinDistance,
+            windowWidth: windowWidth
+        });
+    }
+
+    function setupSwipeGestures() {
+        // Swipe detection constants
+        var MAX_SWIPE_TIME = 500; // Maximum time in ms for a swipe gesture
+
+        var touchTarget = elements.readerMain || document.body;
+
+        // Touch start - record initial position
+        touchTarget.addEventListener('touchstart', function(e) {
+            if (e.touches && e.touches.length === 1) {
+                var touch = e.touches[0];
+                state.swipeStartX = touch.clientX;
+                state.swipeStartY = touch.clientY;
+                state.swipeStartTime = Date.now();
+                state.isSwiping = false;
+            }
+        }, { passive: true });
+
+        // Touch move - track swipe progress
+        touchTarget.addEventListener('touchmove', function(e) {
+            if (!state.swipeStartX || !state.swipeStartY) {
+                return;
+            }
+
+            if (e.touches && e.touches.length === 1) {
+                var touch = e.touches[0];
+                var deltaX = touch.clientX - state.swipeStartX;
+                var deltaY = touch.clientY - state.swipeStartY;
+                var absDeltaX = Math.abs(deltaX);
+                var absDeltaY = Math.abs(deltaY);
+
+                // Check if this is a horizontal swipe (more horizontal than vertical)
+                // Use 20% of min swipe distance as threshold for detecting horizontal movement
+                var horizontalThreshold = Math.max(10, Math.floor(state.swipeMinDistance * 0.2));
+                if (absDeltaX > absDeltaY && absDeltaX > horizontalThreshold) {
+                    state.isSwiping = true;
+                    // Prevent default scrolling during horizontal swipe
+                    e.preventDefault();
+                }
+            }
+        }, { passive: false });
+
+        // Touch end - detect swipe and trigger navigation
+        touchTarget.addEventListener('touchend', function(e) {
+            if (!state.swipeStartX || !state.swipeStartY) {
+                return;
+            }
+
+            if (e.changedTouches && e.changedTouches.length === 1) {
+                var touch = e.changedTouches[0];
+                var deltaX = touch.clientX - state.swipeStartX;
+                var deltaY = touch.clientY - state.swipeStartY;
+                var absDeltaX = Math.abs(deltaX);
+                var absDeltaY = Math.abs(deltaY);
+                var swipeTime = Date.now() - state.swipeStartTime;
+
+                // Reset swipe tracking
+                var wasSwiping = state.isSwiping;
+                state.swipeStartX = 0;
+                state.swipeStartY = 0;
+                state.swipeStartTime = 0;
+                state.isSwiping = false;
+
+                // Check if this qualifies as a swipe
+                if (wasSwiping &&
+                    absDeltaX > absDeltaY &&
+                    absDeltaX >= state.swipeMinDistance &&
+                    swipeTime <= MAX_SWIPE_TIME) {
+
+                    // Prevent default behavior
+                    e.preventDefault();
+
+                    // Determine swipe direction and navigate
+                    if (deltaX > 0) {
+                        // Swipe right = previous page
+                        goToPreviousPage();
+                    } else {
+                        // Swipe left = next page
+                        goToNextPage();
+                    }
+                }
+            }
+        }, { passive: false });
+
+        // Touch cancel - reset swipe state
+        touchTarget.addEventListener('touchcancel', function(e) {
+            state.swipeStartX = 0;
+            state.swipeStartY = 0;
+            state.swipeStartTime = 0;
+            state.isSwiping = false;
+        }, { passive: true });
+    }
+
     function optimizeImageDisplay() {
         // Make both images full screen
         if (elements.pageA) {
@@ -302,6 +540,24 @@
         }
         if (elements.totalPagesSpan) {
             elements.totalPagesSpan.textContent = state.totalPages;
+        }
+        updatePageIndicator();
+    }
+
+    function updatePageIndicator() {
+        if (elements.indicatorPage) {
+            elements.indicatorPage.textContent = `${state.currentPage} / ${state.totalPages}`;
+        }
+    }
+
+    function updateTimeIndicator() {
+        if (elements.indicatorTime) {
+            var now = new Date();
+            var hours = now.getHours();
+            var minutes = now.getMinutes();
+            // Format as HH:MM with leading zeros
+            var timeString = (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
+            elements.indicatorTime.textContent = timeString;
         }
     }
 
@@ -473,7 +729,15 @@
             if (xhr.readyState === 4) {
                 if (xhr.status === 200) {
                     var nextBook = JSON.parse(xhr.responseText);
-                    window.location.href = '/book/' + nextBook.id;
+                    // Preserve all URL parameters from current page
+                    var url = new URL('/book/' + nextBook.id, window.location.origin);
+                    var currentUrl = new URL(window.location.href);
+                    currentUrl.searchParams.forEach(function(value, key) {
+                        url.searchParams.set(key, value);
+                    });
+                    // Ensure touchEnabled is set to current state
+                    url.searchParams.set('touchEnabled', state.touchEnabled);
+                    window.location.href = url.pathname + url.search;
                 } else {
                     console.log('No next book available');
                 }
@@ -489,7 +753,15 @@
             if (xhr.readyState === 4) {
                 if (xhr.status === 200) {
                     var prevBook = JSON.parse(xhr.responseText);
-                    window.location.href = '/book/' + prevBook.id;
+                    // Preserve all URL parameters from current page
+                    var url = new URL('/book/' + prevBook.id, window.location.origin);
+                    var currentUrl = new URL(window.location.href);
+                    currentUrl.searchParams.forEach(function(value, key) {
+                        url.searchParams.set(key, value);
+                    });
+                    // Ensure touchEnabled is set to current state
+                    url.searchParams.set('touchEnabled', state.touchEnabled);
+                    window.location.href = url.pathname + url.search;
                 } else {
                     console.log('No previous book available');
                 }
@@ -524,6 +796,11 @@
         state.touchEnabled = !state.touchEnabled;
         updateTouchZones();
         updateMenuText();
+
+        // Update URL parameter to remember the state
+        var url = new URL(window.location.href);
+        url.searchParams.set('touchEnabled', state.touchEnabled);
+        window.history.replaceState({}, '', url);
     }
 
     function updateTouchZones() {
@@ -580,6 +857,7 @@
         hideToolbar: hideToolbar,
         toggleTouchNavigation: toggleTouchNavigation,
         state: state,
+        log: clientLog, // Public logging function for client-side errors and messages
         // TEMPORARY: Key spy controls
         enableKeySpy: function() {
             state.keySpy = true;

@@ -15,7 +15,7 @@ function log(message, isDebug = false) {
   if (isDebug && !VERBOSE_LOGS) {
     return; // Skip debug logs if verbose logging is disabled
   }
-  console.log(message);
+  console.log(`[${new Date().toISOString()}] ${message}`);
 }
 
 // Slow request reporting middleware
@@ -29,7 +29,7 @@ function slowRequestReporter(req, res, next) {
 
     if (duration > SLOW_REQUEST_THRESHOLD) {
       // Always log slow requests, regardless of verbose setting
-      console.log(`SLOW REQUEST: ${req.method} ${req.originalUrl} took ${duration}ms (threshold: ${SLOW_REQUEST_THRESHOLD}ms)`);
+      log(`SLOW REQUEST: ${req.method} ${req.originalUrl} took ${duration}ms (threshold: ${SLOW_REQUEST_THRESHOLD}ms)`);
     }
 
     originalEnd.apply(this, args);
@@ -451,6 +451,32 @@ app.post('/api/key-spy', async (req, res) => {
   } catch (error) {
     console.error('Key spy logging error:', error);
     res.status(500).json({ error: 'Failed to log key event' });
+  }
+});
+
+// Client log endpoint for permission errors and other client-side issues
+app.post('/api/client-log', async (req, res) => {
+  try {
+    const { level, type, message, context, userAgent, timestamp, url } = req.body;
+
+    const logLevel = level || 'info';
+    const logType = type || 'unknown';
+    const logMessage = message || 'No message';
+    const logContext = context || 'unknown';
+    const logUrl = url || 'unknown';
+    const logUserAgent = userAgent || 'unknown';
+
+    // Format message using log() infrastructure
+    if (logLevel === 'error') {
+      log(`[client] [error] ${logMessage} (context: ${logContext}, url: ${logUrl}, userAgent: ${logUserAgent})`);
+    } else {
+      log(`[client] ${logMessage} (context: ${logContext}, url: ${logUrl})`, true);
+    }
+
+    res.status(200).json({ logged: true });
+  } catch (error) {
+    log(`[error] Client log endpoint error: ${error.message}`);
+    res.status(500).json({ error: 'Failed to log client message' });
   }
 });
 
