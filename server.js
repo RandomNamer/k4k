@@ -463,6 +463,51 @@ app.get('/recently/on-deck', async (req, res) => {
 
 // API proxy endpoints for client-side navigation
 
+// Cover thumbnails (Komga's poster images), streamed through untouched.
+// Komga sends an ETag; it is passed on both ways so a revalidation costs a 304, not the image.
+const THUMBNAIL_MAX_AGE = 7 * 24 * 3600;
+async function proxyKomgaThumbnail(endpoint, req, res) {
+  const headers = { 'X-API-Key': TOKEN, 'Accept': 'image/*' };
+  if (req.get('If-None-Match')) headers['If-None-Match'] = req.get('If-None-Match');
+  let upstream;
+  try {
+    upstream = await fetch(`${KOMGA_API}${endpoint}`, { headers });
+  } catch (error) {
+    console.error(`Komga thumbnail error (${endpoint}):`, error.message);
+    return res.status(502).end();
+  }
+  const type = upstream.headers.get('content-type') || '';
+  if (upstream.status === 304) {
+    if (upstream.headers.get('etag')) res.set('ETag', upstream.headers.get('etag'));
+    res.set('Cache-Control', `public, max-age=${THUMBNAIL_MAX_AGE}`);
+    upstream.body.resume();
+    return res.status(304).end();
+  }
+  if (!upstream.ok || !type.startsWith('image/')) {
+    upstream.body.resume();
+    if (upstream.status !== 404) {
+      console.error(`Komga thumbnail error (${endpoint}): HTTP ${upstream.status} ${type}`);
+    }
+    return res.status(upstream.status === 404 ? 404 : 502).end();
+  }
+  res.set('Content-Type', type);
+  if (upstream.headers.get('content-length')) res.set('Content-Length', upstream.headers.get('content-length'));
+  if (upstream.headers.get('etag')) res.set('ETag', upstream.headers.get('etag'));
+  res.set('Cache-Control', `public, max-age=${THUMBNAIL_MAX_AGE}`);
+  upstream.body.on('error', (error) => {
+    console.error(`Komga thumbnail stream error (${endpoint}):`, error.message);
+    res.destroy(error);
+  });
+  // The browser went away (scrolled past, page left): stop reading from Komga.
+  res.on('close', () => { if (!res.writableFinished) upstream.body.destroy(); });
+  upstream.body.pipe(res);
+}
+
+app.get('/api/series/:seriesId/thumbnail', (req, res) =>
+  proxyKomgaThumbnail(`/series/${req.params.seriesId}/thumbnail`, req, res));
+app.get('/api/books/:bookId/thumbnail', (req, res) =>
+  proxyKomgaThumbnail(`/books/${req.params.bookId}/thumbnail`, req, res));
+
 // Get page image
 app.get('/api/books/:bookId/pages/:pageNumber', async (req, res) => {
   try {
