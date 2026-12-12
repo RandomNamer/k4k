@@ -9,14 +9,14 @@
 </head>
 <body class="<%= bodyClass %>">
     <header class="header">
-        <%- include('partials/display-link') %>
+        <%- include('partials/menu') %>
         <nav class="nav">
-            <a href="/" class="nav-home">📚 Home</a>
+            <a href="/" class="nav-home"><%= ui('📚 Home', 'Home') %></a>
             <% if (library) { %>
-                <span class="nav-separator">›</span>
+                <span class="nav-separator"><%= ui('›', '/') %></span>
                 <a href="/library/<%= library.id %>" class="nav-link"><%= library.name %></a>
             <% } %>
-            <span class="nav-separator">›</span>
+            <span class="nav-separator"><%= ui('›', '/') %></span>
             <span class="nav-current">Search</span>
         </nav>
     </header>
@@ -51,7 +51,6 @@
             </div>
         <% } %>
 
-        <%- include('partials/display-menu') %>
     </main>
 </body>
 </html>

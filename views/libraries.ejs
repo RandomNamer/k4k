@@ -9,9 +9,9 @@
 </head>
 <body class="<%= bodyClass %>">
     <header class="header">
-        <%- include('partials/display-link') %>
+        <%- include('partials/menu') %>
         <nav class="nav">
-            <a href="/" class="nav-home">📚 Manga Reader</a>
+            <a href="/" class="nav-home"><%= ui('📚 Manga Reader', 'Manga Reader') %></a>
         </nav>
     </header>
     
@@ -83,7 +83,6 @@
             <% } %>
         </section>
 
-        <%- include('partials/display-menu') %>
     </main>
 </body>
 </html> 

@@ -9,10 +9,10 @@
 </head>
 <body class="<%= bodyClass %>">
     <header class="header">
-        <%- include('partials/display-link') %>
+        <%- include('partials/menu') %>
         <nav class="nav">
-            <a href="/" class="nav-home">📚 Home</a>
-            <span class="nav-separator">›</span>
+            <a href="/" class="nav-home"><%= ui('📚 Home', 'Home') %></a>
+            <span class="nav-separator"><%= ui('›', '/') %></span>
             <span class="nav-current"><%= library.name %></span>
         </nav>
     </header>
@@ -49,7 +49,6 @@
             </div>
         <% } %>
 
-        <%- include('partials/display-menu') %>
     </main>
 </body>
 </html>

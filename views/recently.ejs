@@ -9,10 +9,10 @@
 </head>
 <body class="<%= bodyClass %>">
     <div class="header">
-        <%- include('partials/display-link') %>
+        <%- include('partials/menu') %>
         <div class="nav">
             <a href="/" class="nav-home">Home</a>
-            <span class="nav-separator">›</span>
+            <span class="nav-separator"><%= ui('›', '/') %></span>
             <span class="nav-current"><%= title %></span>
         </div>
     </div>
@@ -39,10 +39,9 @@
         <% } %>
         
         <div class="nav-actions">
-            <a href="/" class="btn btn-secondary">← Back to Home</a>
+            <a href="/" class="btn btn-secondary"><%= ui('← Back to Home', 'Back to Home') %></a>
         </div>
 
-        <%- include('partials/display-menu') %>
     </div>
 </body>
 </html> 

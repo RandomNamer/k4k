@@ -10,10 +10,10 @@
 <body>
     <header class="header">
         <nav class="nav">
-            <a href="/" class="nav-home">📚 Home</a>
+            <a href="/" class="nav-home"><%= ui('📚 Home', 'Home') %></a>
             <% if (typeof breadcrumbs !== 'undefined') { %>
                 <% breadcrumbs.forEach(function(crumb) { %>
-                    <span class="nav-separator">›</span>
+                    <span class="nav-separator"><%= ui('›', '/') %></span>
                     <a href="<%= crumb.url %>" class="nav-link"><%= crumb.title %></a>
                 <% }); %>
             <% } %>

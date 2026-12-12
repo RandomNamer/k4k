@@ -228,14 +228,12 @@
         // Find existing back button and convert to floating
         var existingBackBtn = document.querySelector('.btn-back');
         if (existingBackBtn) {
-            existingBackBtn.innerHTML = '←';
             existingBackBtn.title = 'Back to series';
             elements.btnBack = existingBackBtn;
         }
 
         // Convert menu button to floating
         if (elements.btnMenu) {
-            elements.btnMenu.innerHTML = '⋯';
             elements.btnMenu.title = 'Toggle controls';
         }
     }

@@ -1298,91 +1298,6 @@ html, body {
     background: transparent !important;
 }
 
-/* ------------------------------------------------------------------
-   Tiers (body.tier-basic | tier-enhanced-eink | tier-enhanced; the e-ink tiers also .kindle-mode)
-   E-ink rules: high contrast, no transitions or hover-only states, big touch targets.
-   Basic must also render on Kindle's WebKit 531: no flex gap, no grid, no object-fit there.
-   ------------------------------------------------------------------ */
-
-/* Display menu: header link and the footer with the tier switch */
-.display-link {
-    float: right;
-    margin-left: 0.75rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid #4a9eff;
-    border-radius: 4px;
-    color: #4a9eff;
-    font-size: 0.9rem;
-    text-decoration: none;
-}
-
-.display-menu {
-    clear: both;
-    margin-top: 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid #444;
-}
-
-.display-title {
-    font-size: 1.1rem;
-    margin-bottom: 0.5rem;
-}
-
-.display-current,
-.display-help {
-    margin-bottom: 0.75rem;
-    font-size: 0.9rem;
-}
-
-.display-help {
-    color: #aaa;
-}
-
-/* Chips: a row of links, the current one filled in (sort orders, tiers) */
-.chip-row {
-    line-height: 1;
-}
-
-.chip {
-    display: inline-block;
-    min-height: 44px;
-    margin: 0 0.5rem 0.5rem 0;
-    padding: 0 1rem;
-    border: 2px solid #4a9eff;
-    border-radius: 22px;
-    color: #4a9eff;
-    font-size: 1rem;
-    line-height: 40px;
-    text-decoration: none;
-    white-space: nowrap;
-    vertical-align: top;
-}
-
-.chip.is-current {
-    background: #4a9eff;
-    color: #fff;
-    font-weight: 600;
-}
-
-.sort-chips-label {
-    display: block;
-    margin-bottom: 0.4rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-
-/* Basic tier: sort as a GET form */
-.sort-form select {
-    min-height: 40px;
-    font-size: 1rem;
-}
-
-.sort-submit {
-    margin-left: 0.5rem;
-    min-height: 40px;
-    padding: 0.4rem 1rem;
-}
-
 /* Search */
 .search-form {
     display: -webkit-box;
@@ -1468,28 +1383,6 @@ html, body {
     min-width: 0;
 }
 
-/* E-ink colours for the pieces above */
-.kindle-mode .display-link,
-.kindle-mode .chip {
-    color: #000 !important;
-    border-color: #000 !important;
-    background: #fff !important;
-}
-
-.kindle-mode .chip.is-current {
-    color: #fff !important;
-    background: #000 !important;
-}
-
-.kindle-mode .display-menu {
-    border-top: 2px solid #000;
-}
-
-.kindle-mode .display-help,
-.kindle-mode .search-count {
-    color: #333;
-}
-
 .kindle-mode .search-input {
     background: #fff;
     color: #000;
@@ -1532,17 +1425,6 @@ html, body {
     animation: none !important;
 }
 
-/* Enhanced e-ink: larger touch targets (type sizes are rem-based and stay as on enhanced) */
-.tier-enhanced-eink .nav-home,
-.tier-enhanced-eink .display-link,
-.tier-enhanced-eink .view-all-link {
-    display: inline-block;
-    min-height: 44px;
-    line-height: 40px;
-    padding: 0 0.9rem;
-    border-width: 2px !important;
-}
-
 .tier-enhanced-eink .card {
     border-width: 2px !important;
 }
@@ -1552,4 +1434,106 @@ html, body {
 .series-name {
     word-wrap: break-word;
     overflow-wrap: break-word;
+}
+
+/* Menu: the dropdown of the reader and of the list pages' header */
+.dropdown-menu {
+    background: #fff;
+    color: #222;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    min-width: 180px;
+    z-index: 1000;
+    margin-top: 4px;
+    text-align: left;
+}
+
+.menu-item,
+.menu-label {
+    display: block;
+    padding: 8px 16px;
+    white-space: nowrap;
+}
+
+.menu-item {
+    color: #222;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.menu-item:hover {
+    background-color: #f5f5f5;
+}
+
+.menu-item.is-current {
+    font-weight: 700;
+}
+
+.menu-label {
+    border-top: 1px solid #ddd;
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.menu-wrap {
+    position: relative;
+    float: right;
+    margin-left: 0.75rem;
+}
+
+.menu-wrap .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+}
+
+.menu-toggle {
+    min-height: 36px;
+    padding: 0 0.9rem;
+    font-size: 1rem;
+}
+
+.kindle-mode .dropdown-menu {
+    border: 2px solid #000;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.kindle-mode .menu-item,
+.kindle-mode .menu-label {
+    color: #000;
+    padding: 12px 16px;
+}
+
+.kindle-mode .menu-item:hover {
+    background: #fff;
+}
+
+.kindle-mode .menu-item.is-current {
+    background: #000;
+    color: #fff;
+}
+
+.kindle-mode .menu-label {
+    border-top: 2px solid #000;
+}
+
+.kindle-mode .menu-toggle {
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+}
+
+/* E-ink: Back and Menu are words, not one-glyph round buttons (reader and list pages) */
+.kindle-mode .btn-back,
+.kindle-mode .btn-menu,
+.kindle-mode #menu-btn {
+    border-radius: 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 10px !important;
+    font-size: 0.95rem !important;
 }

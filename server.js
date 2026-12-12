@@ -140,12 +140,22 @@ function deviceContext(req, res, next) {
   const userAgent = req.get('User-Agent') || '';
   const viewport = parseViewport(readCookie(req, 'k4k_vp'));
   const override = readCookie(req, 'k4k_tier');
-  const tier = TIERS.includes(override) ? override : detectTier(userAgent);
+  const detectedTier = detectTier(userAgent);
+  const tier = TIERS.includes(override) ? override : detectedTier;
 
   res.locals.tier = tier;
   res.locals.viewport = viewport;
   res.locals.isEink = tier !== 'enhanced';
   res.locals.isKindle = res.locals.isEink;
+  res.locals.detectedTier = detectedTier;
+  // The tier chosen through /tier/:tier, or null when detected (the menu shows which).
+  res.locals.tierOverride = TIERS.includes(override) ? override : null;
+  // Cover thumbnails on enhanced-eink and enhanced; basic stays light.
+  res.locals.showCovers = tier !== 'basic';
+  // 'kindle-mode' (the e-ink theme) on e-ink tiers, plus 'tier-<tier>'.
+  res.locals.bodyClass = (res.locals.isEink ? 'kindle-mode ' : '') + 'tier-' + tier;
+  // Text for e-ink, symbol or emoji elsewhere: e-ink fonts lack many of them.
+  res.locals.ui = (fancy, plain) => (res.locals.isEink ? plain : fancy);
   res.locals.userAgent = userAgent;
 
   if (!req.path.startsWith('/static/')) logClientChange(req, userAgent, viewport, tier, TIERS.includes(override));
@@ -193,18 +203,6 @@ const BOOK_SORTS = new Set(['metadata.numberSort,asc', 'metadata.numberSort,desc
 // (metadata such as a title containing "</script>").
 app.locals.scriptJson = (value) => JSON.stringify(value)
   .replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-
-// What the list views need on top of the device context:
-//   tierOverride  the tier chosen through /tier/:tier, or null when detected (the display menu shows which)
-//   showCovers    cover thumbnails on enhanced-eink and enhanced; basic stays light
-//   bodyClass     'kindle-mode' (the e-ink theme) on e-ink tiers, plus 'tier-<tier>'
-app.use((req, res, next) => {
-  const override = readCookie(req, 'k4k_tier');
-  res.locals.tierOverride = TIERS.includes(override) ? override : null;
-  res.locals.showCovers = res.locals.tier !== 'basic';
-  res.locals.bodyClass = (res.locals.isEink ? 'kindle-mode ' : '') + 'tier-' + res.locals.tier;
-  next();
-});
 
 // Fetch JSON helper
 async function fetchKomga(endpoint, options = {}) {

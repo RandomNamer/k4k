@@ -1,0 +1,10 @@
+<%#
+  Display-mode entries of the menu, shared by the list pages and the reader. Plain links: /tier/<tier> sets the
+  k4k_tier cookie and comes back to this page.
+%>
+<% var tierLabels = { basic: 'Basic', 'enhanced-eink': 'Enhanced e-ink', enhanced: 'Enhanced' }; %>
+<div class="menu-label">Display</div>
+<% ['basic', 'enhanced-eink', 'enhanced'].forEach(function (t) { %>
+    <a class="menu-item<%= locals.tierOverride === t ? ' is-current' : '' %>" href="/tier/<%= t %>"><%= tierLabels[t] %></a>
+<% }); %>
+<a class="menu-item<%= locals.tierOverride ? '' : ' is-current' %>" href="/tier/auto">Auto (<%= tierLabels[detectedTier] %>)</a>
