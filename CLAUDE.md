@@ -1,0 +1,18 @@
+# k4k — agent notes
+
+Komga reader for e-ink and old browsers: Express + EJS, server-side rendering, ES5 client (`public/pages-app.js`).
+Runs as a long-lived service (macOS LaunchAgent `local.k4k`, port 2560) in front of a Komga server; the
+deployment's addresses and records are kept outside this repo.
+Test changes on a throwaway instance (`PORT=2561 node server.js`), never by restarting the live one.
+
+## Page images: device profiles (owner's decision, 2026-12-12; not built yet)
+
+- **Low profile** — Kindle-class Carta (1000/1200/1300) panels, whose browser is not fullscreen. Every page is
+  transcoded: 8-bit grayscale, resized (down or up) to the reader's measured viewport so it shows point-to-point
+  and the device never scales it.
+- **High profile** — Kindle Scribe, Android e-ink tablets, colour (colour-filter) screens: originals, untouched.
+  Colour-screen tuning is a separate, later item.
+- No "is this page grey?" detection: the profile decides.
+- **No 16-level quantization or dithering on the server.** The device OS dithers from the higher bit depth
+  itself; each vendor tunes its own dither and colour-to-grey conversion, and we don't tune for them. Our only
+  job is not to hand them artifacts that fight their dithering (JPEG ringing and block noise, aliased screentone).
