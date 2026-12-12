@@ -5,6 +5,14 @@ Runs as a long-lived service (macOS LaunchAgent `local.k4k`, port 2560) in front
 deployment's addresses and records are kept outside this repo.
 Test changes on a throwaway instance (`PORT=2561 node server.js`), never by restarting the live one.
 
+## UI tiers (owner's decision, 2026-12-12)
+
+- `basic`: Kindle's own browser, every Kindle (Scribe included). ES5, greyscale, light pages.
+- `enhanced-eink`: any other e-ink browser (Android e-ink tablets, Kobo, ...): the e-ink theme with the full features.
+- `enhanced`: every other browser: the full UI with blur and coloured backgrounds.
+- Detected from the UA only (Fire tablets' Silk is not e-ink). The owner switches from the menu; the choice is a
+  cookie (`k4k_tier`, via `/tier/:tier`), since the server renders pages and must see it.
+
 ## Page images: device profiles (owner's decision, 2026-12-12; not built yet)
 
 - **Low profile** — Kindle-class Carta (1000/1200/1300) panels, whose browser is not fullscreen. Every page is

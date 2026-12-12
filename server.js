@@ -55,17 +55,18 @@ app.use(slowRequestReporter);
 // <img> loads and page navigations can't carry custom headers, and they need it most.
 //
 // res.locals for every view and route:
-//   tier      'basic' (Kindle-class e-ink: ES5, greyscale, no covers),
-//             'enhanced' (big or fast e-ink: Scribe, Android e-ink tablets),
-//             'desktop' (any other browser)
+//   tier      'basic'          Kindle's own browser (every Kindle, Scribe included): ES5, greyscale, no covers
+//             'enhanced-eink'  any other e-ink browser (Android e-ink tablets, Kobo, ...): e-ink theme, full features
+//             'enhanced'       every other browser: the full UI with blur and coloured backgrounds
 //   viewport  { width, height, dpr, screenWidth, screenHeight } or null (first visit, no JS)
-//   isKindle  tier !== 'desktop' (the e-ink theme), kept for the existing views
-// The cookie k4k_tier (set through /tier/:tier) overrides the detected tier.
-const TIERS = ['basic', 'enhanced', 'desktop'];
-const EINK_UA = /kindle|silk|e-ink|eink|kobo|nook|boox|onyx|remarkable|supernote/i;
-// E-ink devices whose shorter side has at least this many device pixels get the enhanced tier
-// (Kindles are 1072-1264, Scribe 1860, 10" Android e-ink 1404+). Revisit with real device data.
-const ENHANCED_MIN_SHORT_SIDE = 1400;
+//   isEink    tier !== 'enhanced' (the e-ink theme); isKindle is the same flag, kept for the existing views
+// The owner switches tiers from the menu: /tier/:tier stores the choice in the cookie k4k_tier, which
+// wins over detection. A cookie, not localStorage: the server renders the page and must see it.
+const TIERS = ['basic', 'enhanced-eink', 'enhanced'];
+// Kindle e-reader browsers say "Kindle"; Fire tablets (LCD, Silk browser) are not e-ink.
+const KINDLE_UA = /kindle/i;
+const FIRE_UA = /silk/i;
+const EINK_UA = /e-ink|eink|kobo|nook|boox|onyx|remarkable|supernote/i;
 
 function readCookie(req, name) {
   const match = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
@@ -87,10 +88,11 @@ function customEinkPattern(pattern, userAgent) {
   return userAgent.toLowerCase().includes(pattern.toLowerCase());
 }
 
-function isEinkUserAgent(userAgent) {
-  if (!userAgent) return false;
-  if (EINK_UA.test(userAgent)) return true;
-  return (config.CUSTOM_EINK_UA_PATTERNS || []).some((p) => customEinkPattern(p, userAgent));
+function detectTier(userAgent) {
+  if (KINDLE_UA.test(userAgent) && !FIRE_UA.test(userAgent)) return 'basic';
+  if (EINK_UA.test(userAgent)) return 'enhanced-eink';
+  if ((config.CUSTOM_EINK_UA_PATTERNS || []).some((p) => customEinkPattern(p, userAgent))) return 'enhanced-eink';
+  return 'enhanced';
 }
 
 function parseViewport(value) {
@@ -104,14 +106,6 @@ function parseViewport(value) {
   return vp;
 }
 
-function resolveTier(eink, viewport, override) {
-  if (TIERS.includes(override)) return override;
-  if (!eink) return 'desktop';
-  if (viewport && Math.min(viewport.width, viewport.height) * viewport.dpr >= ENHANCED_MIN_SHORT_SIDE) {
-    return 'enhanced';
-  }
-  return 'basic';
-}
 
 // One log line when a client is first seen or its viewport or tier changes, not per request.
 const seenClients = new Map();
@@ -132,11 +126,12 @@ function deviceContext(req, res, next) {
   const userAgent = req.get('User-Agent') || '';
   const viewport = parseViewport(readCookie(req, 'k4k_vp'));
   const override = readCookie(req, 'k4k_tier');
-  const tier = resolveTier(isEinkUserAgent(userAgent), viewport, override);
+  const tier = TIERS.includes(override) ? override : detectTier(userAgent);
 
   res.locals.tier = tier;
   res.locals.viewport = viewport;
-  res.locals.isKindle = tier !== 'desktop';
+  res.locals.isEink = tier !== 'enhanced';
+  res.locals.isKindle = res.locals.isEink;
   res.locals.userAgent = userAgent;
 
   if (!req.path.startsWith('/static/')) logClientChange(req, userAgent, viewport, tier, TIERS.includes(override));
@@ -145,7 +140,7 @@ function deviceContext(req, res, next) {
 
 app.use(deviceContext);
 
-// Tier override for this browser (a menu link, or testing): /tier/basic|enhanced|desktop, /tier/auto clears it.
+// Tier override for this browser (a menu link, or testing): /tier/basic|enhanced-eink|enhanced, /tier/auto clears it.
 app.get('/tier/:tier', (req, res) => {
   const { tier } = req.params;
   if (tier === 'auto') {
