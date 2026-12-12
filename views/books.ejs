@@ -7,8 +7,9 @@
     <title><%= series.metadata.title %> - Manga Reader</title>
     <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body<%= isKindle ? ' class=kindle-mode' : '' %>>
+<body class="<%= bodyClass %>">
     <header class="header">
+        <%- include('partials/display-link') %>
         <nav class="nav">
             <a href="/" class="nav-home">📚 Home</a>
             <span class="nav-separator">›</span>
@@ -22,18 +23,21 @@
         <div class="page-header">
             <h1 class="page-title"><%= series.metadata.title %></h1>
 
-            <!-- Sort Controls -->
-            <div class="sort-controls">
-                <label for="sort-select">Sort:</label>
-                <select id="sort-select" onchange="changeSortOrder()">
-                    <option value="metadata.numberSort,asc" <%= currentSort === 'metadata.numberSort,asc' ? 'selected' : '' %>>Chapter Number ↑</option>
-                    <option value="metadata.numberSort,desc" <%= currentSort === 'metadata.numberSort,desc' ? 'selected' : '' %>>Chapter Number ↓</option>
-                </select>
-            </div>
+            <%- include('partials/sort', {
+                sortAction: '/series/' + seriesId,
+                currentSort: currentSort,
+                sortOptions: [
+                    { value: 'metadata.numberSort,asc', label: 'Number ↑' },
+                    { value: 'metadata.numberSort,desc', label: 'Number ↓' }
+                ]
+            }) %>
         </div>
 
         <!-- Series Metadata Section -->
-        <div class="series-metadata">
+        <div class="series-metadata<%= showCovers ? ' has-cover' : '' %>">
+            <% if (showCovers) { %>
+                <img class="series-cover" src="/api/series/<%= series.id %>/thumbnail" alt="" width="150" height="213" onerror="this.style.display='none'">
+            <% } %>
             <div class="series-info">
                 <div class="series-stats">
                     <div class="stat-item">
@@ -72,7 +76,7 @@
                         <div class="detail-item detail-compact">
                             <span class="detail-label">Authors:</span>
                             <span class="detail-value">
-                                <%= series.booksMetadata.authors.map(author => author.name + (author.role ? ' (' + author.role + ')' : '')).join(', ') %>
+                                <%= series.booksMetadata.authors.map(function (author) { return author.name + (author.role ? ' (' + author.role + ')' : ''); }).join(', ') %>
                             </span>
                         </div>
                     <% } %>
@@ -140,7 +144,10 @@
             <div class="grid">
                 <% books.forEach(function(book) { %>
                     <div class="card">
-                        <a href="/book/<%= book.id %>" class="card-link">
+                        <a href="/book/<%= book.id %>" class="card-link<%= showCovers ? ' has-cover' : '' %>">
+                            <% if (showCovers) { %>
+                                <img class="cover" src="/api/books/<%= book.id %>/thumbnail" alt="" width="100" height="142" loading="lazy" onerror="this.style.visibility='hidden'">
+                            <% } %>
                             <div class="card-content">
                                 <h3 class="card-title">
                                     <% if (book.metadata.number) { %>
@@ -173,16 +180,9 @@
                 <p>No books found in this series.</p>
             </div>
         <% } %>
+
+        <%- include('partials/display-menu') %>
     </main>
 
-    <script>
-        function changeSortOrder() {
-            const sortSelect = document.getElementById('sort-select');
-            const newSort = sortSelect.value;
-            const url = new URL(window.location);
-            url.searchParams.set('sort', newSort);
-            window.location.href = url.toString();
-        }
-    </script>
 </body>
 </html>

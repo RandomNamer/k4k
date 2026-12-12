@@ -1,0 +1,26 @@
+<%#
+  Sort control. Locals: sortAction (the page's path), sortOptions [{ value, label }], currentSort.
+  Basic tier: a GET form that works without JavaScript (the onchange submit is an ES5 shortcut).
+  Enhanced and desktop: every option as a link, the current one filled in.
+%>
+<% if (tier === 'basic') { %>
+    <form method="get" action="<%= sortAction %>" class="sort-controls sort-form">
+        <label for="sort-select">Sort:</label>
+        <select id="sort-select" name="sort" onchange="this.form.submit()">
+            <% sortOptions.forEach(function (option) { %>
+                <option value="<%= option.value %>"<%= option.value === currentSort ? ' selected' : '' %>><%= option.label %></option>
+            <% }); %>
+        </select>
+        <button type="submit" class="btn btn-secondary sort-submit">Sort</button>
+    </form>
+<% } else { %>
+    <div class="sort-chips">
+        <span class="sort-chips-label">Sort</span>
+        <div class="chip-row">
+            <% sortOptions.forEach(function (option) { %>
+                <a href="<%= sortAction %><%= option.value ? '?sort=' + encodeURIComponent(option.value) : '' %>"
+                   class="chip<%= option.value === currentSort ? ' is-current' : '' %>"><%= option.label %></a>
+            <% }); %>
+        </div>
+    </div>
+<% } %>

@@ -7,8 +7,10 @@
     <title>Error - Manga Reader</title>
     <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body<%= isKindle ? ' class=kindle-mode' : '' %>>
+<%# /tier/<bad> renders this before the list-view middleware has set bodyClass and tierOverride. %>
+<body class="<%= locals.bodyClass || (isKindle ? 'kindle-mode' : '') %>">
     <header class="header">
+        <%- include('partials/display-link') %>
         <nav class="nav">
             <a href="/" class="nav-home">📚 Home</a>
         </nav>
@@ -23,6 +25,8 @@
                 <button onclick="history.back()" class="btn btn-secondary">Go Back</button>
             </div>
         </div>
+
+        <%- include('partials/display-menu') %>
     </main>
 </body>
 </html> 

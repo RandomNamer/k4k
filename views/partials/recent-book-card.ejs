@@ -1,0 +1,22 @@
+<%# A book in Keep Reading or On Deck. Locals: book, type ('keep-reading' | 'on-deck'), showReadDate. %>
+<div class="card">
+    <a href="/book/<%= book.id %>" class="card-link<%= showCovers ? ' has-cover' : '' %>">
+        <% if (showCovers) { %>
+            <img class="cover" src="/api/books/<%= book.id %>/thumbnail" alt="" width="100" height="142" loading="lazy" onerror="this.style.visibility='hidden'">
+        <% } %>
+        <div class="card-content">
+            <h3 class="card-title"><%= book.metadata.title %></h3>
+            <div class="card-meta">
+                <div class="series-name"><%= book.seriesTitle %></div>
+                <% if (type === 'keep-reading' && book.readProgress && book.readProgress.page) { %>
+                    <div class="read-progress">Page <%= book.readProgress.page %> of <%= book.media.pagesCount %></div>
+                    <% if (showReadDate && book.readProgress.readDate) { %>
+                        <div class="read-date">Last read: <%= new Date(book.readProgress.readDate).toLocaleDateString() %></div>
+                    <% } %>
+                <% } else if (type === 'on-deck') { %>
+                    <div class="book-number">Book <%= book.metadata.number %></div>
+                <% } %>
+            </div>
+        </div>
+    </a>
+</div>

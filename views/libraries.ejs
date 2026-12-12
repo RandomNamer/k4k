@@ -7,8 +7,9 @@
     <title>Manga Reader</title>
     <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body<%= isKindle ? ' class=kindle-mode' : '' %>>
+<body class="<%= bodyClass %>">
     <header class="header">
+        <%- include('partials/display-link') %>
         <nav class="nav">
             <a href="/" class="nav-home">📚 Manga Reader</a>
         </nav>
@@ -29,20 +30,8 @@
                     <% } %>
                 </div>
                 <div class="grid">
-                    <% keepReading.forEach(book => { %>
-                    <div class="card">
-                        <a href="/book/<%= book.id %>" class="card-link">
-                            <div class="card-content">
-                                <h3 class="card-title"><%= book.metadata.title %></h3>
-                                <div class="card-meta">
-                                    <div class="series-name"><%= book.seriesTitle %></div>
-                                    <% if (book.readProgress && book.readProgress.page) { %>
-                                    <div class="read-progress">Page <%= book.readProgress.page %> of <%= book.media.pagesCount %></div>
-                                    <% } %>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
+                    <% keepReading.forEach(function (book) { %>
+                    <%- include('partials/recent-book-card', { book: book, type: 'keep-reading', showReadDate: false }) %>
                     <% }); %>
                 </div>
             </div>
@@ -57,18 +46,8 @@
                     <% } %>
                 </div>
                 <div class="grid">
-                    <% onDeck.forEach(book => { %>
-                    <div class="card">
-                        <a href="/book/<%= book.id %>" class="card-link">
-                            <div class="card-content">
-                                <h3 class="card-title"><%= book.metadata.title %></h3>
-                                <div class="card-meta">
-                                    <div class="series-name"><%= book.seriesTitle %></div>
-                                    <div class="book-number">Book <%= book.metadata.number %></div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
+                    <% onDeck.forEach(function (book) { %>
+                    <%- include('partials/recent-book-card', { book: book, type: 'on-deck', showReadDate: false }) %>
                     <% }); %>
                 </div>
             </div>
@@ -101,6 +80,8 @@
                 </div>
             <% } %>
         </section>
+
+        <%- include('partials/display-menu') %>
     </main>
 </body>
 </html> 

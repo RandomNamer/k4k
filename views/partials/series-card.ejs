@@ -1,0 +1,53 @@
+<%# One series in a grid. Locals: seriesItem. Cover on enhanced and desktop. %>
+<div class="card">
+    <a href="/series/<%= seriesItem.id %>" class="card-link<%= showCovers ? ' has-cover' : '' %>">
+        <% if (showCovers) { %>
+            <img class="cover" src="/api/series/<%= seriesItem.id %>/thumbnail" alt="" width="100" height="142" loading="lazy" onerror="this.style.visibility='hidden'">
+        <% } %>
+        <div class="card-content">
+            <h3 class="card-title"><%= seriesItem.metadata.title %></h3>
+            <p class="card-meta">
+                <%= seriesItem.booksCount %> books
+                <% if (seriesItem.booksReadCount > 0) { %>
+                    • <%= seriesItem.booksReadCount %> read
+                <% } %>
+                <% if (seriesItem.booksInProgressCount > 0) { %>
+                    • <%= seriesItem.booksInProgressCount %> in progress
+                <% } %>
+                <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.releaseDate) { %>
+                    <br>Released: <%= new Date(seriesItem.booksMetadata.releaseDate).getFullYear() %>
+                <% } %>
+                <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.authors && seriesItem.booksMetadata.authors.length > 0) { %>
+                    <br>By: <%= seriesItem.booksMetadata.authors.map(function (author) { return author.name; }).join(', ') %>
+                <% } %>
+            </p>
+
+            <!-- Tags and Genres -->
+            <div class="card-badges">
+                <%
+                var badgeCount = 0;
+                var maxBadges = 4;
+                var genres = (seriesItem.metadata && seriesItem.metadata.genres) || [];
+                var tags = (seriesItem.booksMetadata && seriesItem.booksMetadata.tags) || [];
+                %>
+                <% genres.slice(0, 2).forEach(function (genre) { %>
+                    <% if (badgeCount < maxBadges) { badgeCount++; %>
+                        <span class="genre-badge"><%= genre %></span>
+                    <% } %>
+                <% }); %>
+                <% tags.forEach(function (tag) { %>
+                    <% if (badgeCount < maxBadges) { badgeCount++; %>
+                        <span class="tag-badge"><%= tag %></span>
+                    <% } %>
+                <% }); %>
+                <% if (genres.length + tags.length > maxBadges) { %>
+                    <span class="tag-badge tag-more">+<%= genres.length + tags.length - maxBadges %></span>
+                <% } %>
+            </div>
+
+            <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.summary) { %>
+                <p class="card-summary"><%= seriesItem.booksMetadata.summary.substring(0, 150) %><%= seriesItem.booksMetadata.summary.length > 150 ? '...' : '' %></p>
+            <% } %>
+        </div>
+    </a>
+</div>

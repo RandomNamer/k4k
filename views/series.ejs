@@ -7,8 +7,9 @@
     <title><%= library.name %> - Manga Reader</title>
     <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body<%= isKindle ? ' class=kindle-mode' : '' %>>
+<body class="<%= bodyClass %>">
     <header class="header">
+        <%- include('partials/display-link') %>
         <nav class="nav">
             <a href="/" class="nav-home">📚 Home</a>
             <span class="nav-separator">›</span>
@@ -19,90 +20,26 @@
     <main class="main">
         <div class="page-header">
             <h1 class="page-title"><%= library.name %></h1>
-
-            <!-- Sort Controls -->
-            <div class="sort-controls">
-                <label for="sort-select">Sort:</label>
-                <select id="sort-select" onchange="changeSortOrder()">
-                    <option value="" <%= !currentSort || currentSort === '' ? 'selected' : '' %>>Default Order</option>
-                    <option value="metadata.titleSort,asc" <%= currentSort === 'metadata.titleSort,asc' ? 'selected' : '' %>>Title A-Z</option>
-                    <option value="metadata.titleSort,desc" <%= currentSort === 'metadata.titleSort,desc' ? 'selected' : '' %>>Title Z-A</option>
-                    <option value="created,desc" <%= currentSort === 'created,desc' ? 'selected' : '' %>>Newest First</option>
-                    <option value="created,asc" <%= currentSort === 'created,asc' ? 'selected' : '' %>>Oldest First</option>
-                    <option value="lastModified,desc" <%= currentSort === 'lastModified,desc' ? 'selected' : '' %>>Recently Updated</option>
-                    <option value="booksCount,desc" <%= currentSort === 'booksCount,desc' ? 'selected' : '' %>>Most Books</option>
-                    <option value="booksCount,asc" <%= currentSort === 'booksCount,asc' ? 'selected' : '' %>>Fewest Books</option>
-                </select>
-            </div>
+            <%- include('partials/sort', {
+                sortAction: '/library/' + libId,
+                currentSort: currentSort || '',
+                sortOptions: [
+                    { value: '', label: 'Default' },
+                    { value: 'metadata.titleSort,asc', label: 'Title A-Z' },
+                    { value: 'metadata.titleSort,desc', label: 'Title Z-A' },
+                    { value: 'created,desc', label: 'Newest' },
+                    { value: 'created,asc', label: 'Oldest' },
+                    { value: 'lastModified,desc', label: 'Recently updated' },
+                    { value: 'booksCount,desc', label: 'Most books' },
+                    { value: 'booksCount,asc', label: 'Fewest books' }
+                ]
+            }) %>
         </div>
 
         <% if (series && series.length > 0) { %>
             <div class="grid">
                 <% series.forEach(function(seriesItem) { %>
-                    <div class="card">
-                        <a href="/series/<%= seriesItem.id %>" class="card-link">
-                            <div class="card-content">
-                                <h3 class="card-title"><%= seriesItem.metadata.title %></h3>
-                                <p class="card-meta">
-                                    <%= seriesItem.booksCount %> books
-                                    <% if (seriesItem.booksReadCount > 0) { %>
-                                        • <%= seriesItem.booksReadCount %> read
-                                    <% } %>
-                                    <% if (seriesItem.booksInProgressCount > 0) { %>
-                                        • <%= seriesItem.booksInProgressCount %> in progress
-                                    <% } %>
-                                    <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.releaseDate) { %>
-                                        <br>Released: <%= new Date(seriesItem.booksMetadata.releaseDate).getFullYear() %>
-                                    <% } %>
-                                    <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.authors && seriesItem.booksMetadata.authors.length > 0) { %>
-                                        <br>By: <%= seriesItem.booksMetadata.authors.map(author => author.name).join(', ') %>
-                                    <% } %>
-                                </p>
-
-                                <!-- Tags and Genres -->
-                                <div class="card-badges">
-                                    <%
-                                    let badgeCount = 0;
-                                    const maxBadges = 4;
-                                    %>
-
-                                    <!-- Show genres first (from series metadata) -->
-                                    <% if (seriesItem.metadata && seriesItem.metadata.genres && seriesItem.metadata.genres.length > 0) { %>
-                                        <% seriesItem.metadata.genres.slice(0, 2).forEach(function(genre) { %>
-                                            <% if (badgeCount < maxBadges) { %>
-                                                <span class="genre-badge"><%= genre %></span>
-                                                <% badgeCount++; %>
-                                            <% } %>
-                                        <% }); %>
-                                    <% } %>
-
-                                    <!-- Show tags in remaining slots (from books metadata) -->
-                                    <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.tags && seriesItem.booksMetadata.tags.length > 0) { %>
-                                        <% seriesItem.booksMetadata.tags.forEach(function(tag) { %>
-                                            <% if (badgeCount < maxBadges) { %>
-                                                <span class="tag-badge"><%= tag %></span>
-                                                <% badgeCount++; %>
-                                            <% } %>
-                                        <% }); %>
-                                    <% } %>
-
-                                    <!-- Show overflow indicator -->
-                                    <%
-                                    const totalGenres = (seriesItem.metadata && seriesItem.metadata.genres) ? seriesItem.metadata.genres.length : 0;
-                                    const totalTags = (seriesItem.booksMetadata && seriesItem.booksMetadata.tags) ? seriesItem.booksMetadata.tags.length : 0;
-                                    const totalItems = totalGenres + totalTags;
-                                    %>
-                                    <% if (totalItems > maxBadges) { %>
-                                        <span class="tag-badge tag-more">+<%= totalItems - maxBadges %></span>
-                                    <% } %>
-                                </div>
-
-                                <% if (seriesItem.booksMetadata && seriesItem.booksMetadata.summary) { %>
-                                    <p class="card-summary"><%= seriesItem.booksMetadata.summary.substring(0, 150) %><%= seriesItem.booksMetadata.summary.length > 150 ? '...' : '' %></p>
-                                <% } %>
-                            </div>
-                        </a>
-                    </div>
+                    <%- include('partials/series-card', { seriesItem: seriesItem }) %>
                 <% }); %>
             </div>
         <% } else { %>
@@ -110,22 +47,8 @@
                 <p>No series found in this library.</p>
             </div>
         <% } %>
+
+        <%- include('partials/display-menu') %>
     </main>
-
-    <script>
-        function changeSortOrder() {
-            const sortSelect = document.getElementById('sort-select');
-            const newSort = sortSelect.value;
-            const url = new URL(window.location);
-
-            if (newSort === '') {
-                url.searchParams.delete('sort');
-            } else {
-                url.searchParams.set('sort', newSort);
-            }
-
-            window.location.href = url.toString();
-        }
-    </script>
 </body>
 </html>

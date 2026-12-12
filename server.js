@@ -180,6 +180,19 @@ const BOOK_SORTS = new Set(['metadata.numberSort,asc', 'metadata.numberSort,desc
 app.locals.scriptJson = (value) => JSON.stringify(value)
   .replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 
+// What the list views need on top of the device context:
+//   tierOverride  the tier chosen through /tier/:tier, or null when detected (the display menu shows which)
+//   showCovers    cover thumbnails on enhanced and desktop; basic stays light
+//   bodyClass     'kindle-mode' (the e-ink theme) plus 'tier-<tier>'
+const TIER_OVERRIDE_COOKIE = /(?:^|;\s*)k4k_tier=(basic|enhanced|desktop)(?:;|$)/;
+app.use((req, res, next) => {
+  const override = TIER_OVERRIDE_COOKIE.exec(req.headers.cookie || '');
+  res.locals.tierOverride = override ? override[1] : null;
+  res.locals.showCovers = res.locals.tier !== 'basic';
+  res.locals.bodyClass = (res.locals.isKindle ? 'kindle-mode ' : '') + 'tier-' + res.locals.tier;
+  next();
+});
+
 // Fetch JSON helper
 async function fetchKomga(endpoint, options = {}) {
   const url = `${KOMGA_API}${endpoint}`;
