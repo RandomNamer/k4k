@@ -112,4 +112,6 @@ Any browser support ES5 and CSS3 will work, including:
 
 - [ ] Filter by tags / status / author
 
+- [ ] Series page: a button that jumps straight to the book to continue reading (long series are hard to page through)
+
 - [x] Key event input, including Kindle page turn button
