@@ -91,6 +91,26 @@ function detectKindle(req, res, next) {
 
 app.use(detectKindle);
 
+// Route ids go into Komga URLs. Komga ids are alphanumeric; anything else (e.g. "..%2Fusers")
+// skips the route and ends in the 404 handler, so it never reaches Komga.
+const KOMGA_ID = /^[A-Za-z0-9]+$/;
+['libId', 'seriesId', 'bookId'].forEach((name) => {
+  app.param(name, (req, res, next, value) => (KOMGA_ID.test(value) ? next() : next('route')));
+});
+app.param('pageNumber', (req, res, next, value) => (/^\d+$/.test(value) ? next() : next('route')));
+
+// Sort orders the views offer; any other value falls back to the default.
+const SERIES_SORTS = new Set([
+  'metadata.titleSort,asc', 'metadata.titleSort,desc', 'created,desc', 'created,asc',
+  'lastModified,desc', 'booksCount,desc', 'booksCount,asc'
+]);
+const BOOK_SORTS = new Set(['metadata.numberSort,asc', 'metadata.numberSort,desc']);
+
+// JSON for an inline <script>: escape what could close the element or break JS parsing
+// (metadata such as a title containing "</script>").
+app.locals.scriptJson = (value) => JSON.stringify(value)
+  .replace(/[<>&\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
 // Fetch JSON helper
 async function fetchKomga(endpoint, options = {}) {
   const url = `${KOMGA_API}${endpoint}`;
@@ -239,7 +259,7 @@ app.get('/', async (req, res) => {
 app.get('/library/:libId', async (req, res) => {
   try {
     const { libId } = req.params;
-    const { sort = '' } = req.query;
+    const sort = SERIES_SORTS.has(req.query.sort) ? req.query.sort : '';
 
     const library = await fetchKomga(`/libraries/${libId}`);
     const sortParam = sort ? `&sort=${sort}` : '';
@@ -259,7 +279,7 @@ app.get('/library/:libId', async (req, res) => {
 app.get('/series/:seriesId', async (req, res) => {
   try {
     const { seriesId } = req.params;
-    const { sort = 'metadata.numberSort,asc' } = req.query;
+    const sort = BOOK_SORTS.has(req.query.sort) ? req.query.sort : 'metadata.numberSort,asc';
 
     const series = await fetchKomga(`/series/${seriesId}`);
     const books = await fetchKomga(`/series/${seriesId}/books?size=1000&sort=${sort}`);

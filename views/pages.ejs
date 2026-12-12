@@ -132,11 +132,11 @@
     <!-- Embedded data for JavaScript -->
     <script type="text/javascript">
         window.READER_DATA = {
-            bookId: '<%= bookId %>',
-            currentPage: <%= initialPage %>,
-            totalPages: <%= totalPages %>,
-            pages: <%- JSON.stringify(pages) %>,
-            book: <%- JSON.stringify(book) %>
+            bookId: <%- scriptJson(bookId) %>,
+            currentPage: <%- scriptJson(initialPage) %>,
+            totalPages: <%- scriptJson(totalPages) %>,
+            pages: <%- scriptJson(pages) %>,
+            book: <%- scriptJson(book) %>
         };
     </script>
     <script src="/static/pages-app.js"></script>
