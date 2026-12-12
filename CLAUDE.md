@@ -32,6 +32,8 @@ Test changes on a throwaway instance (`PORT=2561 node server.js`), never by rest
 - **High profile** — Kindle Scribe, Android e-ink tablets, colour (colour-filter) screens: originals, untouched.
   Colour-screen tuning is a separate, later item.
 - No "is this page grey?" detection: the profile decides.
+- Encoder: sharp (libvips, in process; true greyscale JPEG, shrink-on-load). Not ffmpeg (owner, 2026-12-12).
+- The low profile follows the UI tier: basic is transcoded, enhanced-eink and enhanced get originals.
 - **No 16-level quantization or dithering on the server.** The device OS dithers from the higher bit depth
   itself; each vendor tunes its own dither and colour-to-grey conversion, and we don't tune for them. Our only
   job is not to hand them artifacts that fight their dithering (JPEG ringing and block noise, aliased screentone).
