@@ -48,48 +48,122 @@ app.use(express.json());
 // Add slow request reporting middleware
 app.use(slowRequestReporter);
 
-// Kindle detection middleware
-function detectKindle(req, res, next) {
-  const userAgent = req.get('User-Agent') || '';
+// Device context: e-ink detection, the browser's viewport and the UI tier.
+//
+// Every page loads /static/vp.js, which keeps the viewport in the cookie k4k_vp
+// ("<width>x<height>@<dpr>_<screenWidth>x<screenHeight>", CSS px). A cookie, not a header:
+// <img> loads and page navigations can't carry custom headers, and they need it most.
+//
+// res.locals for every view and route:
+//   tier      'basic' (Kindle-class e-ink: ES5, greyscale, no covers),
+//             'enhanced' (big or fast e-ink: Scribe, Android e-ink tablets),
+//             'desktop' (any other browser)
+//   viewport  { width, height, dpr, screenWidth, screenHeight } or null (first visit, no JS)
+//   isKindle  tier !== 'desktop' (the e-ink theme), kept for the existing views
+// The cookie k4k_tier (set through /tier/:tier) overrides the detected tier.
+const TIERS = ['basic', 'enhanced', 'desktop'];
+const EINK_UA = /kindle|silk|e-ink|eink|kobo|nook|boox|onyx|remarkable|supernote/i;
+// E-ink devices whose shorter side has at least this many device pixels get the enhanced tier
+// (Kindles are 1072-1264, Scribe 1860, 10" Android e-ink 1404+). Revisit with real device data.
+const ENHANCED_MIN_SHORT_SIDE = 1400;
 
-  // Check for Kindle device indicators
-  const isKindle = /kindle|silk/i.test(userAgent) ||
-                   /mobile.*safari/i.test(userAgent) && /kindle/i.test(userAgent);
+function readCookie(req, name) {
+  const match = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+  if (!match) return null;
+  try { return decodeURIComponent(match[1]); } catch (e) { return null; }
+}
 
-  // Also check for e-ink specific indicators
-  const isEink = /e-ink|eink|kindle|kobo|nook|boox|onyx|remarkable|supernote/i.test(userAgent);
-
-  // Check custom UA patterns from config
-  let isCustomEink = false;
-  const customPatterns = config.CUSTOM_EINK_UA_PATTERNS || [];
-  if (customPatterns.length > 0 && userAgent) {
-    isCustomEink = customPatterns.some(pattern => {
-      // If pattern starts and ends with /, treat as regex
-      if (typeof pattern === 'string' && pattern.startsWith('/') && pattern.endsWith('/')) {
-        try {
-          const regexStr = pattern.slice(1, -1);
-          const regex = new RegExp(regexStr);
-          return regex.test(userAgent);
-        } catch (e) {
-          log(`Invalid regex pattern in CUSTOM_EINK_UA_PATTERNS: ${pattern}`, false);
-          return false;
-        }
-      }
-      // Otherwise treat as case-insensitive substring match
-      return userAgent.toLowerCase().includes(pattern.toLowerCase());
-    });
+function customEinkPattern(pattern, userAgent) {
+  if (typeof pattern !== 'string' || !pattern) return false;
+  const regex = pattern.match(/^\/(.+)\/([a-z]*)$/); // "/pattern/flags"
+  if (regex) {
+    try {
+      return new RegExp(regex[1], regex[2]).test(userAgent);
+    } catch (e) {
+      log(`Invalid regex pattern in CUSTOM_EINK_UA_PATTERNS: ${pattern}`);
+      return false;
+    }
   }
+  return userAgent.toLowerCase().includes(pattern.toLowerCase());
+}
 
-  // Add to response locals so it's available in all templates
-  res.locals.isKindle = isKindle || isEink || isCustomEink;
+function isEinkUserAgent(userAgent) {
+  if (!userAgent) return false;
+  if (EINK_UA.test(userAgent)) return true;
+  return (config.CUSTOM_EINK_UA_PATTERNS || []).some((p) => customEinkPattern(p, userAgent));
+}
+
+function parseViewport(value) {
+  const m = /^(\d{1,5})x(\d{1,5})@(\d{1,2}(?:\.\d{1,3})?)(?:_(\d{1,5})x(\d{1,5}))?$/.exec(value || '');
+  if (!m) return null;
+  const vp = {
+    width: +m[1], height: +m[2], dpr: +m[3],
+    screenWidth: m[4] ? +m[4] : null, screenHeight: m[5] ? +m[5] : null
+  };
+  if (!vp.width || !vp.height || vp.dpr < 0.5 || vp.dpr > 8) return null;
+  return vp;
+}
+
+function resolveTier(eink, viewport, override) {
+  if (TIERS.includes(override)) return override;
+  if (!eink) return 'desktop';
+  if (viewport && Math.min(viewport.width, viewport.height) * viewport.dpr >= ENHANCED_MIN_SHORT_SIDE) {
+    return 'enhanced';
+  }
+  return 'basic';
+}
+
+// One log line when a client is first seen or its viewport or tier changes, not per request.
+const seenClients = new Map();
+function logClientChange(req, userAgent, viewport, tier, override) {
+  const key = `${req.ip}|${userAgent}`;
+  const vp = viewport
+    ? `${viewport.width}x${viewport.height}@${viewport.dpr}` +
+      (viewport.screenWidth ? ` screen=${viewport.screenWidth}x${viewport.screenHeight}` : '')
+    : 'unknown';
+  const state = `tier=${tier}${override ? ' (override)' : ''} viewport=${vp}`;
+  if (seenClients.get(key) === state) return;
+  if (seenClients.size > 500) seenClients.clear();
+  seenClients.set(key, state);
+  log(`Client ${req.ip}: ${state} ua="${userAgent}"`);
+}
+
+function deviceContext(req, res, next) {
+  const userAgent = req.get('User-Agent') || '';
+  const viewport = parseViewport(readCookie(req, 'k4k_vp'));
+  const override = readCookie(req, 'k4k_tier');
+  const tier = resolveTier(isEinkUserAgent(userAgent), viewport, override);
+
+  res.locals.tier = tier;
+  res.locals.viewport = viewport;
+  res.locals.isKindle = tier !== 'desktop';
   res.locals.userAgent = userAgent;
 
-  log(`Device detection: ${isKindle || isEink || isCustomEink ? 'E-ink/Kindle' : 'Regular'} - ${userAgent}`, true);
-
+  if (!req.path.startsWith('/static/')) logClientChange(req, userAgent, viewport, tier, TIERS.includes(override));
   next();
 }
 
-app.use(detectKindle);
+app.use(deviceContext);
+
+// Tier override for this browser (a menu link, or testing): /tier/basic|enhanced|desktop, /tier/auto clears it.
+app.get('/tier/:tier', (req, res) => {
+  const { tier } = req.params;
+  if (tier === 'auto') {
+    res.append('Set-Cookie', 'k4k_tier=; Path=/; Max-Age=0; SameSite=Lax');
+  } else if (TIERS.includes(tier)) {
+    res.append('Set-Cookie', `k4k_tier=${tier}; Path=/; Max-Age=31536000; SameSite=Lax`);
+  } else {
+    return res.status(404).render('error', { error: 'Page not found' });
+  }
+  // Back to where the link was, on this site only.
+  const back = req.get('Referer') || '/';
+  let target = '/';
+  try {
+    const url = new URL(back, `http://${req.get('Host')}`);
+    if (url.host === req.get('Host')) target = url.pathname + url.search;
+  } catch (e) { /* keep "/" */ }
+  res.redirect(target);
+});
 
 // Route ids go into Komga URLs. Komga ids are alphanumeric; anything else (e.g. "..%2Fusers")
 // skips the route and ends in the 404 handler, so it never reaches Komga.
@@ -523,27 +597,11 @@ app.post('/api/client-log', async (req, res) => {
 
 // Error handling
 app.use((req, res) => {
-  // Ensure isKindle is available for 404 errors
-  if (!res.locals.isKindle) {
-    const userAgent = req.get('User-Agent') || '';
-    const isKindle = /kindle|silk/i.test(userAgent) ||
-                     /mobile.*safari/i.test(userAgent) && /kindle/i.test(userAgent);
-    const isEink = /e-ink|eink|kindle|kobo|nook|boox|remarkable|supernote/i.test(userAgent);
-    res.locals.isKindle = isKindle || isEink;
-  }
   res.status(404).render('error', { error: 'Page not found' });
 });
 
 app.use((err, req, res, next) => {
   console.error('Server error:', err);
-  // Ensure isKindle is available for 500 errors
-  if (!res.locals.isKindle) {
-    const userAgent = req.get('User-Agent') || '';
-    const isKindle = /kindle|silk/i.test(userAgent) ||
-                     /mobile.*safari/i.test(userAgent) && /kindle/i.test(userAgent);
-    const isEink = /e-ink|eink|kindle|kobo|nook|boox|remarkable|supernote/i.test(userAgent);
-    res.locals.isKindle = isKindle || isEink;
-  }
   res.status(500).render('error', { error: 'Internal server error' });
 });
 
