@@ -38,6 +38,20 @@ function slowRequestReporter(req, res, next) {
   next();
 }
 
+// Access log for device testing: ACCESS_LOG=1 logs every request (client, status, bytes, time until the
+// last byte was handed to the network). Off by default.
+if (process.env.ACCESS_LOG === '1') {
+  app.use((req, res, next) => {
+    const start = process.hrtime.bigint();
+    res.on('finish', () => {
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      const bytes = res.getHeader('Content-Length') || '-';
+      log(`ACCESS ${req.ip} ${req.method} ${req.originalUrl} ${res.statusCode} ${bytes}B ${ms.toFixed(0)}ms`);
+    });
+    next();
+  });
+}
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use('/static', express.static(path.join(__dirname, 'public')));
