@@ -192,7 +192,7 @@ html, body {
 .kindle-mode .tag-badge {
     background: #ffffff !important;
     color: #000000 !important;
-    border: 1px solid #666666 !important;
+    border: 1px solid #000 !important;
 }
 
 .kindle-mode .tag-more {
@@ -205,7 +205,7 @@ html, body {
 .kindle-mode .genre-badge {
     background: #ffffff !important;
     color: #000000 !important;
-    border: 1px solid #333333 !important;
+    border: 1px solid #000 !important;
 }
 
 .kindle-mode .series-stats {
@@ -214,7 +214,7 @@ html, body {
 }
 
 .kindle-mode .stat-label {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .stat-value {
@@ -222,7 +222,7 @@ html, body {
 }
 
 .kindle-mode .detail-item {
-    border-bottom: 1px solid #cccccc !important;
+    border-bottom: 1px solid #000 !important;
 }
 
 .kindle-mode .detail-compact {
@@ -234,7 +234,7 @@ html, body {
 }
 
 .kindle-mode .detail-label {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .detail-compact .detail-label {
@@ -257,7 +257,7 @@ html, body {
 }
 
 .kindle-mode .badge-group-label {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .badge-list {
@@ -290,7 +290,7 @@ html, body {
 }
 
 .kindle-mode .nav-separator {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .main {
@@ -313,7 +313,7 @@ html, body {
 
 .kindle-mode .card:hover {
     background: #f8f8f8 !important;
-    border-color: #333333 !important;
+    border-color: #000 !important;
     transform: none !important;
     box-shadow: none !important;
 }
@@ -323,11 +323,11 @@ html, body {
 }
 
 .kindle-mode .card-meta {
-    color: #333333 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .card-summary {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .series-summary {
@@ -336,7 +336,7 @@ html, body {
 }
 
 .kindle-mode .empty-state {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .error-container {
@@ -349,7 +349,7 @@ html, body {
 }
 
 .kindle-mode .error-message {
-    color: #333333 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .btn {
@@ -488,7 +488,7 @@ html, body {
 }
 
 .kindle-mode .loading-spinner {
-    border: 3px solid #f3f3f3 !important;
+    border: 3px solid #000 !important;
     border-top: 3px solid #000000 !important;
     animation: none !important;
 }
@@ -518,7 +518,7 @@ html, body {
 }
 
 .kindle-mode .series-name {
-    color: #333333 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .read-progress {
@@ -527,7 +527,7 @@ html, body {
 }
 
 .kindle-mode .read-unread {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .read-in-progress {
@@ -539,11 +539,11 @@ html, body {
 }
 
 .kindle-mode .read-date {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .book-number {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .touch-zone-center {
@@ -562,7 +562,7 @@ html, body {
 }
 
 .kindle-mode .date-info {
-    color: #666666 !important;
+    color: #000 !important;
 }
 
 .kindle-mode .book-title-info {
@@ -1536,4 +1536,37 @@ html, body {
     max-width: none !important;
     padding: 0 10px !important;
     font-size: 0.95rem !important;
+}
+
+/* E-ink is binary: white ground, black text and lines, on the page root too (the browser's own
+   pickers and pop-ups take their colours from it). The only inversions are the deliberate ones below:
+   primary buttons and the current menu entry. Hierarchy comes from size and weight, not grey. */
+html.eink,
+html.eink body {
+    background: #fff !important;
+    color: #000 !important;
+    color-scheme: light;
+}
+
+.kindle-mode,
+.kindle-mode * {
+    color: #000 !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+.kindle-mode select,
+.kindle-mode option,
+.kindle-mode input,
+.kindle-mode .dropdown-menu {
+    background: #fff !important;
+    color: #000 !important;
+}
+
+.kindle-mode .btn-primary,
+.kindle-mode .btn-primary:hover,
+.kindle-mode .menu-item.is-current {
+    background: #000 !important;
+    color: #fff !important;
 }

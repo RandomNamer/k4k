@@ -13,6 +13,15 @@ Test changes on a throwaway instance (`PORT=2561 node server.js`), never by rest
 - Detected from the UA only (Fire tablets' Silk is not e-ink). The owner switches from the menu; the choice is a
   cookie (`k4k_tier`, via `/tier/:tier`), since the server renders pages and must see it.
 
+## E-ink look (owner's rule, 2026-12-12)
+
+- Binary: white ground, black text and lines, on the page root too (`html.eink`; the browser's own pickers
+  take their colours from it). No grey text, no shadows. Grey only where it carries meaning (a splitter, a
+  hierarchy level) and never light. Inversions (black ground, white text) only for primary buttons and the
+  current menu entry. Hierarchy comes from size and weight.
+- Words, not emoji or symbols, on the e-ink tiers (`ui(fancy, plain)` in views): Kindle fonts lack many glyphs.
+- One menu for every page (the reader's dropdown); sort is the browser's own drop-down.
+
 ## Page images: device profiles (owner's decision, 2026-12-12; not built yet)
 
 - **Low profile** — Kindle-class Carta (1000/1200/1300) panels, whose browser is not fullscreen. Every page is
