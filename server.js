@@ -182,14 +182,13 @@ app.locals.scriptJson = (value) => JSON.stringify(value)
 
 // What the list views need on top of the device context:
 //   tierOverride  the tier chosen through /tier/:tier, or null when detected (the display menu shows which)
-//   showCovers    cover thumbnails on enhanced and desktop; basic stays light
-//   bodyClass     'kindle-mode' (the e-ink theme) plus 'tier-<tier>'
-const TIER_OVERRIDE_COOKIE = /(?:^|;\s*)k4k_tier=(basic|enhanced|desktop)(?:;|$)/;
+//   showCovers    cover thumbnails on enhanced-eink and enhanced; basic stays light
+//   bodyClass     'kindle-mode' (the e-ink theme) on e-ink tiers, plus 'tier-<tier>'
 app.use((req, res, next) => {
-  const override = TIER_OVERRIDE_COOKIE.exec(req.headers.cookie || '');
-  res.locals.tierOverride = override ? override[1] : null;
+  const override = readCookie(req, 'k4k_tier');
+  res.locals.tierOverride = TIERS.includes(override) ? override : null;
   res.locals.showCovers = res.locals.tier !== 'basic';
-  res.locals.bodyClass = (res.locals.isKindle ? 'kindle-mode ' : '') + 'tier-' + res.locals.tier;
+  res.locals.bodyClass = (res.locals.isEink ? 'kindle-mode ' : '') + 'tier-' + res.locals.tier;
   next();
 });
 

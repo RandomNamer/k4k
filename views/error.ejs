@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/static/styles.css">
 </head>
 <%# /tier/<bad> renders this before the list-view middleware has set bodyClass and tierOverride. %>
-<body class="<%= locals.bodyClass || (isKindle ? 'kindle-mode' : '') %>">
+<body class="<%= locals.bodyClass || (isEink ? 'kindle-mode' : '') %>">
     <header class="header">
         <%- include('partials/display-link') %>
         <nav class="nav">

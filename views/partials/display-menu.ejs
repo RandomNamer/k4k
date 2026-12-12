@@ -1,5 +1,5 @@
 <%# Tier switch (all tiers): plain links to /tier/<tier>, which sets the k4k_tier cookie and comes back here. %>
-<% var tierLabels = { basic: 'Basic', enhanced: 'Enhanced', desktop: 'Desktop' }; %>
+<% var tierLabels = { basic: 'Basic', 'enhanced-eink': 'Enhanced e-ink', enhanced: 'Enhanced' }; %>
 <footer id="display" class="display-menu">
     <h2 class="display-title">Display</h2>
     <p class="display-current">
@@ -7,10 +7,10 @@
         (<%= locals.tierOverride ? 'chosen' : 'detected for this device' %>)
     </p>
     <div class="chip-row">
-        <% ['basic', 'enhanced', 'desktop'].forEach(function (t) { %>
+        <% ['basic', 'enhanced-eink', 'enhanced'].forEach(function (t) { %>
             <a href="/tier/<%= t %>" class="chip<%= locals.tierOverride === t ? ' is-current' : '' %>"><%= tierLabels[t] %></a>
         <% }); %>
         <a href="/tier/auto" class="chip<%= locals.tierOverride ? '' : ' is-current' %>">Auto-detect</a>
     </div>
-    <p class="display-help">Basic: Kindle-class e-ink, no covers. Enhanced: large e-ink screens, with covers and search. Desktop: colour screens.</p>
+    <p class="display-help">Basic: Kindle's browser; light pages, no covers. Enhanced e-ink: other e-ink readers; black and white, with covers and search. Enhanced: phones, tablets and computers; the full colour UI.</p>
 </footer>

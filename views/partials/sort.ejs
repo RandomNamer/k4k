@@ -1,7 +1,7 @@
 <%#
   Sort control. Locals: sortAction (the page's path), sortOptions [{ value, label }], currentSort.
   Basic tier: a GET form that works without JavaScript (the onchange submit is an ES5 shortcut).
-  Enhanced and desktop: every option as a link, the current one filled in.
+  enhanced-eink and enhanced: every option as a link, the current one filled in.
 %>
 <% if (tier === 'basic') { %>
     <form method="get" action="<%= sortAction %>" class="sort-controls sort-form">

@@ -1299,7 +1299,7 @@ html, body {
 }
 
 /* ------------------------------------------------------------------
-   Tiers (body.tier-basic | tier-enhanced | tier-desktop; e-ink tiers also .kindle-mode)
+   Tiers (body.tier-basic | tier-enhanced-eink | tier-enhanced; the e-ink tiers also .kindle-mode)
    E-ink rules: high contrast, no transitions or hover-only states, big touch targets.
    Basic must also render on Kindle's WebKit 531: no flex gap, no grid, no object-fit there.
    ------------------------------------------------------------------ */
@@ -1417,17 +1417,17 @@ html, body {
 }
 
 /* Lists with covers stack title, search and sort */
-.tier-enhanced .page-header,
-.tier-desktop .page-header {
+.tier-enhanced-eink .page-header,
+.tier-enhanced .page-header {
     display: block;
 }
 
-.tier-enhanced .page-header .page-title,
-.tier-desktop .page-header .page-title {
+.tier-enhanced-eink .page-header .page-title,
+.tier-enhanced .page-header .page-title {
     margin-bottom: 1rem;
 }
 
-/* Cover thumbnails (enhanced, desktop) */
+/* Cover thumbnails (enhanced-eink, enhanced) */
 .card-link.has-cover {
     display: flex;
     align-items: flex-start;
@@ -1527,15 +1527,15 @@ html, body {
 
 /* List pages only (the reader page has no tier-* class and keeps its own rules) */
 .tier-basic *,
-.tier-enhanced * {
+.tier-enhanced-eink * {
     transition: none !important;
     animation: none !important;
 }
 
-/* Enhanced e-ink: larger touch targets (type sizes are rem-based and stay as on desktop) */
-.tier-enhanced .nav-home,
-.tier-enhanced .display-link,
-.tier-enhanced .view-all-link {
+/* Enhanced e-ink: larger touch targets (type sizes are rem-based and stay as on enhanced) */
+.tier-enhanced-eink .nav-home,
+.tier-enhanced-eink .display-link,
+.tier-enhanced-eink .view-all-link {
     display: inline-block;
     min-height: 44px;
     line-height: 40px;
@@ -1543,7 +1543,7 @@ html, body {
     border-width: 2px !important;
 }
 
-.tier-enhanced .card {
+.tier-enhanced-eink .card {
     border-width: 2px !important;
 }
 
