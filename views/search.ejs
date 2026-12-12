@@ -13,10 +13,10 @@
         <nav class="nav">
             <a href="/" class="nav-home"><%= ui('📚 Home', 'Home') %></a>
             <% if (library) { %>
-                <span class="nav-separator"><%= ui('›', '/') %></span>
+                <span class="nav-separator">›</span>
                 <a href="/library/<%= library.id %>" class="nav-link"><%= library.name %></a>
             <% } %>
-            <span class="nav-separator"><%= ui('›', '/') %></span>
+            <span class="nav-separator">›</span>
             <span class="nav-current">Search</span>
         </nav>
     </header>

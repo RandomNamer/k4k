@@ -1488,11 +1488,6 @@ html, body {
     right: 0;
 }
 
-.menu-toggle {
-    min-height: 36px;
-    padding: 0 0.9rem;
-    font-size: 1rem;
-}
 
 .kindle-mode .dropdown-menu {
     border: 2px solid #000;
@@ -1520,24 +1515,7 @@ html, body {
     color: #555 !important;
 }
 
-.kindle-mode .menu-toggle {
-    background: #fff;
-    color: #000;
-    border: 2px solid #000;
-}
 
-/* E-ink: Back and Menu are words, not one-glyph round buttons (reader and list pages) */
-.kindle-mode .btn-back,
-.kindle-mode .btn-menu,
-.kindle-mode #menu-btn {
-    border-radius: 0 !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    width: auto !important;
-    max-width: none !important;
-    padding: 0 10px !important;
-    font-size: 0.95rem !important;
-}
 
 /* E-ink is binary: white ground, black text and lines, on the page root too (the browser's own
    pickers and pop-ups take their colours from it). The only inversions are the deliberate ones below:

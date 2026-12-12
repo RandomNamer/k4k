@@ -12,9 +12,9 @@
         <%- include('partials/menu') %>
         <nav class="nav">
             <a href="/" class="nav-home"><%= ui('📚 Home', 'Home') %></a>
-            <span class="nav-separator"><%= ui('›', '/') %></span>
+            <span class="nav-separator">›</span>
             <a href="/library/<%= series.libraryId %>" class="nav-link">Library</a>
-            <span class="nav-separator"><%= ui('›', '/') %></span>
+            <span class="nav-separator">›</span>
             <span class="nav-current"><%= series.metadata.title %></span>
         </nav>
     </header>
@@ -27,8 +27,8 @@
                 sortAction: '/series/' + seriesId,
                 currentSort: currentSort,
                 sortOptions: [
-                    { value: 'metadata.numberSort,asc', label: ui('Number ↑', 'Number 1-9') },
-                    { value: 'metadata.numberSort,desc', label: ui('Number ↓', 'Number 9-1') }
+                    { value: 'metadata.numberSort,asc', label: 'Number ↑' },
+                    { value: 'metadata.numberSort,desc', label: 'Number ↓' }
                 ]
             }) %>
         </div>
@@ -162,12 +162,12 @@
                                     <% } %>
                                     <% if (book.readProgress) { %>
                                         <% if (book.readProgress.completed) { %>
-                                            <br><span class="read-progress read-completed"><%= ui('✓ Completed', 'Completed') %></span>
+                                            <br><span class="read-progress read-completed">✓ Completed</span>
                                         <% } else { %>
                                             <br><span class="read-progress read-in-progress"><%= ui('📖 Page', 'Page') %> <%= book.readProgress.page %> of <%= book.media.pagesCount %></span>
                                         <% } %>
                                     <% } else { %>
-                                        <br><span class="read-progress read-unread"><%= ui('○ Unread', 'Unread') %></span>
+                                        <br><span class="read-progress read-unread">○ Unread</span>
                                     <% } %>
                                 </p>
                             </div>

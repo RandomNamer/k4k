@@ -20,7 +20,8 @@ Test changes on a throwaway instance (`PORT=2561 node server.js`), never by rest
   hierarchy level) and never light: #555 for splitters (.nav-separator, .detail-item), labels beside their
   values, the unread state and tag badges (genre badges are black); #888 only for the loading spinner's track. Inversions (black ground, white text) only for primary buttons and the
   current menu entry. Hierarchy comes from size and weight.
-- Words, not emoji or symbols, on the e-ink tiers (`ui(fancy, plain)` in views): Kindle fonts lack many glyphs.
+- No emoji on the e-ink tiers (`ui(fancy, plain)` in views: 📚 and 📖 become words). Plain Unicode symbols
+  (← ⋯ › ✓ ○ ↑ ↓) stay on every tier; they always rendered on the Kindles.
 - One menu for every page (the reader's dropdown); sort is the browser's own drop-down.
 
 ## Page images: device profiles (owner's decision, 2026-12-12; not built yet)
