@@ -192,7 +192,7 @@ html, body {
 .kindle-mode .tag-badge {
     background: #ffffff !important;
     color: #000000 !important;
-    border: 1px solid #000 !important;
+    border: 1px solid #555 !important;
 }
 
 .kindle-mode .tag-more {
@@ -214,7 +214,7 @@ html, body {
 }
 
 .kindle-mode .stat-label {
-    color: #000 !important;
+    color: #555 !important;
 }
 
 .kindle-mode .stat-value {
@@ -222,7 +222,7 @@ html, body {
 }
 
 .kindle-mode .detail-item {
-    border-bottom: 1px solid #000 !important;
+    border-bottom: 1px solid #555 !important;
 }
 
 .kindle-mode .detail-compact {
@@ -234,7 +234,7 @@ html, body {
 }
 
 .kindle-mode .detail-label {
-    color: #000 !important;
+    color: #555 !important;
 }
 
 .kindle-mode .detail-compact .detail-label {
@@ -257,7 +257,7 @@ html, body {
 }
 
 .kindle-mode .badge-group-label {
-    color: #000 !important;
+    color: #555 !important;
 }
 
 .kindle-mode .badge-list {
@@ -290,7 +290,7 @@ html, body {
 }
 
 .kindle-mode .nav-separator {
-    color: #000 !important;
+    color: #555 !important;
 }
 
 .kindle-mode .main {
@@ -488,7 +488,7 @@ html, body {
 }
 
 .kindle-mode .loading-spinner {
-    border: 3px solid #000 !important;
+    border: 3px solid #888 !important;
     border-top: 3px solid #000000 !important;
     animation: none !important;
 }
@@ -527,7 +527,7 @@ html, body {
 }
 
 .kindle-mode .read-unread {
-    color: #000 !important;
+    color: #555 !important;
 }
 
 .kindle-mode .read-in-progress {
@@ -1517,6 +1517,7 @@ html, body {
 
 .kindle-mode .menu-label {
     border-top: 2px solid #000;
+    color: #555 !important;
 }
 
 .kindle-mode .menu-toggle {

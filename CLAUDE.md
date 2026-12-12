@@ -17,7 +17,8 @@ Test changes on a throwaway instance (`PORT=2561 node server.js`), never by rest
 
 - Binary: white ground, black text and lines, on the page root too (`html.eink`; the browser's own pickers
   take their colours from it). No grey text, no shadows. Grey only where it carries meaning (a splitter, a
-  hierarchy level) and never light. Inversions (black ground, white text) only for primary buttons and the
+  hierarchy level) and never light: #555 for splitters (.nav-separator, .detail-item), labels beside their
+  values, the unread state and tag badges (genre badges are black); #888 only for the loading spinner's track. Inversions (black ground, white text) only for primary buttons and the
   current menu entry. Hierarchy comes from size and weight.
 - Words, not emoji or symbols, on the e-ink tiers (`ui(fancy, plain)` in views): Kindle fonts lack many glyphs.
 - One menu for every page (the reader's dropdown); sort is the browser's own drop-down.
