@@ -1,6 +1,10 @@
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const express = require('express');
 const fetch = require('node-fetch');
+const sharp = require('sharp');
 const config = require('./config');
 const app = express();
 
@@ -54,7 +58,40 @@ if (process.env.ACCESS_LOG === '1') {
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-app.use('/static', express.static(path.join(__dirname, 'public')));
+// gzip for generated responses (HTML pages, JSON). Long lists are mostly repeated markup: a large library
+// page is 290 KB, 39 KB gzipped. Static files and images are streamed and not touched.
+app.use((req, res, next) => {
+  const send = res.send;
+  res.send = function (body) {
+    if (typeof body === 'string' && body.length > 1024 && !this.get('Content-Encoding') &&
+        /\bgzip\b/.test(req.get('Accept-Encoding') || '')) {
+      if (!this.get('Content-Type')) this.type('html');
+      this.set('Content-Encoding', 'gzip');
+      this.vary('Accept-Encoding');
+      return send.call(this, zlib.gzipSync(body));
+    }
+    return send.call(this, body);
+  };
+  next();
+});
+
+// Static files: views link them as asset('<file>'), /static/<file>?v=<hash of public/ at startup>, cached
+// for a year; a changed file gets a new URL at the next restart (restart after editing public/).
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const ASSET_VERSION = (() => {
+  const hash = crypto.createHash('sha1');
+  for (const file of fs.readdirSync(PUBLIC_DIR).sort()) {
+    const full = path.join(PUBLIC_DIR, file);
+    if (fs.statSync(full).isFile()) hash.update(file).update(fs.readFileSync(full));
+  }
+  return hash.digest('hex').slice(0, 10);
+})();
+app.locals.asset = (file) => `/static/${file}?v=${ASSET_VERSION}`;
+app.use('/static', express.static(PUBLIC_DIR, {
+  setHeaders: (res) => {
+    if (res.req.query.v === ASSET_VERSION) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+}));
 
 // Parse JSON bodies for API requests
 app.use(express.json());
@@ -154,6 +191,10 @@ function deviceContext(req, res, next) {
   res.locals.showCovers = tier !== 'basic';
   // 'kindle-mode' (the e-ink theme) on e-ink tiers, plus 'tier-<tier>'.
   res.locals.bodyClass = (res.locals.isEink ? 'kindle-mode ' : '') + 'tier-' + tier;
+  // The query the reader adds to page URLs: on the basic tier the viewport in device pixels (the page comes
+  // back transcoded to fit it); nothing elsewhere, or before vp.js has reported a viewport.
+  res.locals.pageQuery = tier === 'basic' && viewport
+    ? `?w=${Math.round(viewport.width * viewport.dpr)}&h=${Math.round(viewport.height * viewport.dpr)}` : '';
   // Text for e-ink, symbol or emoji elsewhere: e-ink fonts lack many of them.
   res.locals.ui = (fancy, plain) => (res.locals.isEink ? plain : fancy);
   res.locals.userAgent = userAgent;
@@ -368,6 +409,19 @@ app.get('/library/:libId', async (req, res) => {
   }
 });
 
+// The book to continue in a series: the in-progress book read most recently; otherwise the first unread book
+// after the last finished one (by number), or the first unread book at all; null when everything is read.
+function findContinueBook(books) {
+  const readAt = (b) => new Date(b.readProgress.readDate || b.readProgress.lastModified || 0).getTime();
+  const inProgress = books.filter((b) => b.readProgress && !b.readProgress.completed);
+  if (inProgress.length) return inProgress.sort((a, b) => readAt(b) - readAt(a))[0];
+  const byNumber = books.slice().sort((a, b) => (a.metadata.numberSort || 0) - (b.metadata.numberSort || 0));
+  let lastDone = -1;
+  byNumber.forEach((b, i) => { if (b.readProgress && b.readProgress.completed) lastDone = i; });
+  const unread = (b) => !b.readProgress;
+  return byNumber.slice(lastDone + 1).find(unread) || byNumber.find(unread) || null;
+}
+
 // 3. GET /series/:seriesId → list books in a series
 app.get('/series/:seriesId', async (req, res) => {
   try {
@@ -376,11 +430,13 @@ app.get('/series/:seriesId', async (req, res) => {
 
     const series = await fetchKomga(`/series/${seriesId}`);
     const books = await fetchKomga(`/series/${seriesId}/books?size=1000&sort=${sort}`);
+    const bookList = books.content || books;
     res.render('books', {
       series,
-      books: books.content || books,
+      books: bookList,
       seriesId,
-      currentSort: sort
+      currentSort: sort,
+      continueBook: findContinueBook(bookList)
     });
   } catch (error) {
     res.status(500).render('error', { error: 'Failed to load books' });
@@ -556,9 +612,70 @@ app.get('/api/books/:bookId/thumbnail', (req, res) =>
   proxyKomgaThumbnail(`/books/${req.params.bookId}/thumbnail`, req, res));
 
 // Get page image
-app.get('/api/books/:bookId/pages/:pageNumber', async (req, res) => {
+// Basic tier (Kindle) page images: the reader asks for ?w=&h= (its viewport in device pixels) and gets the page
+// as 8-bit greyscale JPEG fitted inside that box, down or up, so it shows point-to-point and the device never
+// scales it. The device's own software dithers it; no quantization here. Other tiers get the original.
+const PAGE_BOX_MIN = 200;
+const PAGE_BOX_MAX = 4000;
+const PAGE_JPEG_QUALITY = 90;
+const PAGE_CACHE_MAX = 60; // transcoded pages kept in memory (~250 KB each): page-backs and preloads
+const pageCache = new Map();
+const pageInflight = new Map();
+
+function pageBox(query) {
+  const w = Number(query.w);
+  const h = Number(query.h);
+  const ok = (n) => Number.isInteger(n) && n >= PAGE_BOX_MIN && n <= PAGE_BOX_MAX;
+  return ok(w) && ok(h) ? { w, h } : null;
+}
+
+async function transcodePage(bookId, pageNumber, box) {
+  const key = `${bookId}/${pageNumber}/${box.w}x${box.h}`;
+  if (pageCache.has(key)) {
+    const hit = pageCache.get(key);
+    pageCache.delete(key);
+    pageCache.set(key, hit); // most recently used last
+    return hit;
+  }
+  if (pageInflight.has(key)) return pageInflight.get(key);
+  const job = (async () => {
+    const upstream = await fetchKomgaBinary(`/books/${bookId}/pages/${pageNumber}`);
+    const original = await upstream.buffer();
+    const { data, info } = await sharp(original, { failOn: 'none' })
+      .resize(box.w, box.h, { fit: 'inside', kernel: 'lanczos3' })
+      .toColourspace('b-w')
+      .jpeg({ quality: PAGE_JPEG_QUALITY })
+      .toBuffer({ resolveWithObject: true });
+    const result = { data, width: info.width, height: info.height };
+    pageCache.set(key, result);
+    while (pageCache.size > PAGE_CACHE_MAX) pageCache.delete(pageCache.keys().next().value);
+    return result;
+  })();
+  pageInflight.set(key, job);
   try {
-    const { bookId, pageNumber } = req.params;
+    return await job;
+  } finally {
+    pageInflight.delete(key);
+  }
+}
+
+app.get('/api/books/:bookId/pages/:pageNumber', async (req, res) => {
+  const { bookId, pageNumber } = req.params;
+  const box = pageBox(req.query);
+  if (box) {
+    try {
+      const page = await transcodePage(bookId, pageNumber, box);
+      res.set('Content-Type', 'image/jpeg');
+      res.set('Cache-Control', 'public, max-age=3600');
+      res.set('X-K4K-Page', `${page.width}x${page.height} grey`);
+      res.set('Content-Length', String(page.data.length));
+      return res.end(page.data);
+    } catch (error) {
+      console.error(`Page transcode failed (${bookId}/${pageNumber} ${box.w}x${box.h}):`, error.message);
+      // fall through to the original
+    }
+  }
+  try {
     const response = await fetchKomgaBinary(`/books/${bookId}/pages/${pageNumber}`);
 
     // Forward headers

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="/static/vp.js"></script>
+    <script src="<%= asset('vp.js') %>"></script>
     <title><%= q ? q + ' - ' : '' %>Search - Manga Reader</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="<%= asset('styles.css') %>">
 </head>
 <body class="<%= bodyClass %>">
     <header class="header">

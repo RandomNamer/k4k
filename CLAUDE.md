@@ -3,7 +3,8 @@
 Komga reader for e-ink and old browsers: Express + EJS, server-side rendering, ES5 client (`public/pages-app.js`).
 Runs as a long-lived service (macOS LaunchAgent `local.k4k`, port 2560) in front of a Komga server; the
 deployment's addresses and records are kept outside this repo.
-Test changes on a throwaway instance (`PORT=2561 node server.js`), never by restarting the live one.
+Test changes on a throwaway instance (`PORT=2561 node server.js`, `ACCESS_LOG=1` logs every request), never by
+restarting the live one. Static files are versioned by a hash taken at startup: restart after editing `public/`.
 
 ## UI tiers (owner's decision, 2026-12-12)
 
@@ -24,7 +25,7 @@ Test changes on a throwaway instance (`PORT=2561 node server.js`), never by rest
   (← ⋯ › ✓ ○ ↑ ↓) stay on every tier; they always rendered on the Kindles.
 - One menu for every page (the reader's dropdown); sort is the browser's own drop-down.
 
-## Page images: device profiles (owner's decision, 2026-12-12; not built yet)
+## Page images: device profiles (owner's decision, 2026-12-12; built the same day)
 
 - **Low profile** — Kindle-class Carta (1000/1200/1300) panels, whose browser is not fullscreen. Every page is
   transcoded: 8-bit grayscale, resized (down or up) to the reader's measured viewport so it shows point-to-point

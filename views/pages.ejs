@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <script src="/static/vp.js"></script>
+    <script src="<%= asset('vp.js') %>"></script>
     <title><%= book.metadata.title %> - Reader</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="<%= asset('styles.css') %>">
     <style>
         .toolbar-right {
             position: relative;
@@ -79,13 +79,13 @@
             <!-- Page image -->
             <div class="page-container" id="page-container">
                 <img id="page-a"
-                     src="/api/books/<%= bookId %>/pages/<%= initialPage %>"
+                     src="/api/books/<%= bookId %>/pages/<%= initialPage %><%= pageQuery %>"
                      alt="Page <%= initialPage %>"
                      class="page-image"
                      style="visibility: visible;">
 
                 <img id="page-b"
-                     src="<%= initialPage < totalPages ? `/api/books/${bookId}/pages/${initialPage + 1}` : '' %>"
+                     src="<%= initialPage < totalPages ? `/api/books/${bookId}/pages/${initialPage + 1}${pageQuery}` : '' %>"
                      alt="<%= initialPage < totalPages ? `Page ${initialPage + 1}` : '' %>"
                      class="page-image"
                      style="visibility: hidden;">
@@ -111,10 +111,11 @@
             bookId: <%- scriptJson(bookId) %>,
             currentPage: <%- scriptJson(initialPage) %>,
             totalPages: <%- scriptJson(totalPages) %>,
+            pageQuery: <%- scriptJson(pageQuery) %>,
             pages: <%- scriptJson(pages) %>,
             book: <%- scriptJson(book) %>
         };
     </script>
-    <script src="/static/pages-app.js"></script>
+    <script src="<%= asset('pages-app.js') %>"></script>
 </body>
 </html>

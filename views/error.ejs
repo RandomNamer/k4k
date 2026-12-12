@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <script src="/static/vp.js"></script>
+    <script src="<%= asset('vp.js') %>"></script>
     <title>Error - Manga Reader</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="<%= asset('styles.css') %>">
 </head>
 <%# /tier/<bad> renders this before the list-view middleware has set bodyClass and tierOverride. %>
 <body class="<%= locals.bodyClass || (isEink ? 'kindle-mode' : '') %>">

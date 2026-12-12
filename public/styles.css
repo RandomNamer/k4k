@@ -1549,3 +1549,14 @@ html.eink body {
     background: #000 !important;
     color: #fff !important;
 }
+
+/* Series page: jump to the book to continue */
+.continue-reading {
+    display: inline-block;
+    margin: 0.5rem 0 1rem;
+    padding: 0.6rem 1rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: normal;
+}

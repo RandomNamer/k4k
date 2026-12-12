@@ -112,12 +112,12 @@ Any browser support ES5 and CSS3 will work, including:
 
 - [ ] Filter by tags / status / author
 
-- [ ] Series page: a button that jumps straight to the book to continue reading (long series are hard to page through)
-- [ ] Basic tier page images: transcode with sharp to 8-bit greyscale JPEG (~q90) sized to the reported viewport
-      (point-to-point; area downscale, upscale when smaller), viewport in the image URL, disk cache
-- [ ] Reader: release the page images when leaving (`pagehide` clears both `<img>`; an `unload` handler keeps the
+- [x] Series page: a button that jumps straight to the book to continue reading (long series are hard to page through)
+- [x] Basic tier page images: transcoded with sharp to 8-bit greyscale JPEG (q90) fitted to the reported viewport
+      (point-to-point, up or down), box in the image URL, the last 60 pages kept in memory
+- [x] Reader: release the page images when leaving (`pagehide` clears both `<img>`; an `unload` handler keeps the
       page out of WebKit's back/forward cache) — the old Kindle slowed to ~5 s per page load after reading
-- [ ] Static files: versioned URLs with a long cache (now every page load revalidates styles.css, vp.js, menu.js)
-- [ ] gzip for HTML (a large library page: 290 KB, 39 KB gzipped)
+- [x] Static files: versioned URLs with a long cache (now every page load revalidates styles.css, vp.js, menu.js)
+- [x] gzip for HTML (a large library page: 290 KB, 39 KB gzipped)
 
 - [x] Key event input, including Kindle page turn button

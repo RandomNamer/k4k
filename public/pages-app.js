@@ -54,6 +54,7 @@
             state.bookId = window.READER_DATA.bookId;
             state.currentPage = window.READER_DATA.currentPage;
             state.totalPages = window.READER_DATA.totalPages;
+            state.pageQuery = window.READER_DATA.pageQuery || '';
             state.pages = window.READER_DATA.pages;
             state.book = window.READER_DATA.book;
         }
@@ -97,6 +98,9 @@
 
         // Start preloading next page
         preloadNextPage();
+
+        window.addEventListener('pagehide', releasePageImages, false);
+        window.onunload = function () {};
 
         // Hide toolbar initially for full-screen experience
         hideToolbar();
@@ -583,7 +587,7 @@
         var hiddenImg = state.isPageAVisible ? elements.pageB : elements.pageA;
 
         // Check if hidden image has the next page loaded
-        if (hiddenImg.src && hiddenImg.src.includes('/pages/' + nextPageNumber)) {
+        if (hiddenImg.getAttribute('src') === pageUrl(nextPageNumber)) {
             // Simply toggle visibility
             visibleImg.style.visibility = 'hidden';
             hiddenImg.style.visibility = 'visible';
@@ -641,7 +645,7 @@
         };
 
         // Load the previous page into the hidden image
-        hiddenImg.src = '/api/books/' + state.bookId + '/pages/' + prevPageNumber;
+        hiddenImg.src = pageUrl(prevPageNumber);
         hiddenImg.alt = 'Page ' + prevPageNumber;
     }
 
@@ -677,8 +681,25 @@
             state.isLoading = false;
         };
 
-        visibleImg.src = '/api/books/' + state.bookId + '/pages/' + pageNumber;
+        visibleImg.src = pageUrl(pageNumber);
         visibleImg.alt = 'Page ' + pageNumber;
+    }
+
+    // A page image's URL; on the basic tier pageQuery asks for the transcoded page (?w=&h=).
+    function pageUrl(pageNumber) {
+        return '/api/books/' + state.bookId + '/pages/' + pageNumber + state.pageQuery;
+    }
+
+    // Leaving the reader: drop both page images so the browser can free their decoded bitmaps (each original
+    // page is ~24 MB decoded). The unload handler keeps WebKit from holding the whole page in its
+    // back/forward cache. Old Kindles slowed to ~5 s per page load after reading.
+    function releasePageImages() {
+        var images = [elements.pageA, elements.pageB];
+        for (var i = 0; i < images.length; i++) {
+            if (images[i]) {
+                images[i].removeAttribute('src');
+            }
+        }
     }
 
     function preloadNextPage() {
@@ -697,7 +718,7 @@
             console.error('Failed to preload page:', nextPageNumber);
         };
 
-        hiddenImg.src = '/api/books/' + state.bookId + '/pages/' + nextPageNumber;
+        hiddenImg.src = pageUrl(nextPageNumber);
         hiddenImg.alt = 'Page ' + nextPageNumber;
         hiddenImg.style.visibility = 'hidden';
     }

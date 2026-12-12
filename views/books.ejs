@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="/static/vp.js"></script>
+    <script src="<%= asset('vp.js') %>"></script>
     <title><%= series.metadata.title %> - Manga Reader</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="<%= asset('styles.css') %>">
 </head>
 <body class="<%= bodyClass %>">
     <header class="header">
@@ -22,6 +22,14 @@
     <main class="main">
         <div class="page-header">
             <h1 class="page-title"><%= series.metadata.title %></h1>
+
+            <% if (continueBook) { %>
+                <a href="/book/<%= continueBook.id %>" class="btn btn-primary continue-reading">
+                    <%= continueBook.readProgress ? 'Continue' : 'Read next' %>:
+                    <%= continueBook.metadata.number ? '#' + continueBook.metadata.number + ' ' : '' %><%= continueBook.metadata.title %>
+                    <% if (continueBook.readProgress) { %>(p. <%= continueBook.readProgress.page %>/<%= continueBook.media.pagesCount %>)<% } %>
+                </a>
+            <% } %>
 
             <%- include('partials/sort', {
                 sortAction: '/series/' + seriesId,
