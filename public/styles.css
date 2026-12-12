@@ -1532,11 +1532,7 @@ html, body {
     animation: none !important;
 }
 
-/* Enhanced e-ink: larger type and touch targets */
-.tier-enhanced {
-    font-size: 18px;
-}
-
+/* Enhanced e-ink: larger touch targets (type sizes are rem-based and stay as on desktop) */
 .tier-enhanced .nav-home,
 .tier-enhanced .display-link,
 .tier-enhanced .view-all-link {
