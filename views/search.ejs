@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/static/vp.js"></script>
+    <title><%= q ? q + ' - ' : '' %>Search - Manga Reader</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="<%= bodyClass %>">
+    <header class="header">
+        <%- include('partials/display-link') %>
+        <nav class="nav">
+            <a href="/" class="nav-home">📚 Home</a>
+            <% if (library) { %>
+                <span class="nav-separator">›</span>
+                <a href="/library/<%= library.id %>" class="nav-link"><%= library.name %></a>
+            <% } %>
+            <span class="nav-separator">›</span>
+            <span class="nav-current">Search</span>
+        </nav>
+    </header>
+
+    <main class="main">
+        <div class="page-header">
+            <h1 class="page-title">Search<%= library ? ' in ' + library.name : '' %></h1>
+            <%# The basic tier has no search box elsewhere, but a search page reached by URL still gets one. %>
+            <%- include('partials/search-form', { searchLibrary: library, searchQuery: q, alwaysShow: true }) %>
+        </div>
+
+        <% if (!q) { %>
+            <div class="empty-state"><p>Type a title, author or tag to search.</p></div>
+        <% } else if (series.length === 0) { %>
+            <div class="empty-state">
+                <p>No series match “<%= q %>”<%= library ? ' in ' + library.name : '' %>.</p>
+                <% if (library) { %>
+                    <p><a href="/search?q=<%= encodeURIComponent(q) %>" class="btn btn-secondary">Search all libraries</a></p>
+                <% } %>
+            </div>
+        <% } else { %>
+            <p class="search-count">
+                <%= total %> series<%= total > series.length ? ', showing the first ' + series.length : '' %>
+                <% if (library) { %>
+                    · <a href="/search?q=<%= encodeURIComponent(q) %>" class="nav-link">search all libraries</a>
+                <% } %>
+            </p>
+            <div class="grid">
+                <% series.forEach(function (seriesItem) { %>
+                    <%- include('partials/series-card', { seriesItem: seriesItem }) %>
+                <% }); %>
+            </div>
+        <% } %>
+
+        <%- include('partials/display-menu') %>
+    </main>
+</body>
+</html>

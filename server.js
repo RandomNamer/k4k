@@ -416,6 +416,29 @@ app.get('/book/:bookId', async (req, res) => {
   }
 });
 
+// Series search: GET /search?q=<text>[&library=<libId>]. Komga's own full-text search of series.
+const SEARCH_MAX_LENGTH = 100;
+app.get('/search', async (req, res) => {
+  const q = (typeof req.query.q === 'string' ? req.query.q : '').trim().slice(0, SEARCH_MAX_LENGTH);
+  const libId = typeof req.query.library === 'string' && KOMGA_ID.test(req.query.library)
+    ? req.query.library : null;
+  try {
+    // An unknown library id widens the search to all libraries instead of failing.
+    const library = libId ? await fetchKomga(`/libraries/${libId}`).catch(() => null) : null;
+    let series = [];
+    let total = 0;
+    if (q) {
+      const libraryParam = library ? `&library_id=${library.id}` : '';
+      const result = await fetchKomga(`/series?search=${encodeURIComponent(q)}&size=100${libraryParam}`);
+      series = result.content || [];
+      total = result.totalElements || series.length;
+    }
+    res.render('search', { q, library, series, total });
+  } catch (error) {
+    res.status(500).render('error', { error: 'Search failed' });
+  }
+});
+
 // Recently section routes
 
 // Keep Reading books

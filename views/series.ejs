@@ -20,6 +20,7 @@
     <main class="main">
         <div class="page-header">
             <h1 class="page-title"><%= library.name %></h1>
+            <%- include('partials/search-form', { searchLibrary: library }) %>
             <%- include('partials/sort', {
                 sortAction: '/library/' + libId,
                 currentSort: currentSort || '',

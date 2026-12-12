@@ -1,0 +1,14 @@
+<%#
+  Series search (enhanced and desktop). Locals: searchLibrary ({ id, name }) to search one library,
+  searchQuery (the current query), alwaysShow (also on the basic tier).
+%>
+<% if (tier !== 'basic' || locals.alwaysShow) { %>
+    <% var scope = locals.searchLibrary || null; %>
+    <form method="get" action="/search" class="search-form" role="search">
+        <input type="search" name="q" class="search-input" maxlength="100"
+               value="<%= locals.searchQuery || '' %>"
+               placeholder="<%= scope ? 'Search ' + scope.name : 'Search all series' %>" aria-label="Search series">
+        <% if (scope) { %><input type="hidden" name="library" value="<%= scope.id %>"><% } %>
+        <button type="submit" class="btn btn-primary search-submit">Search</button>
+    </form>
+<% } %>
