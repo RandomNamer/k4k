@@ -29,7 +29,7 @@ function slowRequestReporter(req, res, next) {
 
     if (duration > SLOW_REQUEST_THRESHOLD) {
       // Always log slow requests, regardless of verbose setting
-      log(`SLOW REQUEST: ${req.method} ${req.originalUrl} took ${duration}ms (threshold: ${SLOW_REQUEST_THRESHOLD}ms)`);
+      log(`SLOW REQUEST: ${req.method} ${req.originalUrl} from ${req.ip} took ${duration}ms (threshold: ${SLOW_REQUEST_THRESHOLD}ms)`);
     }
 
     originalEnd.apply(this, args);
@@ -59,11 +59,32 @@ function detectKindle(req, res, next) {
   // Also check for e-ink specific indicators
   const isEink = /e-ink|eink|kindle|kobo|nook|boox|onyx|remarkable|supernote/i.test(userAgent);
 
+  // Check custom UA patterns from config
+  let isCustomEink = false;
+  const customPatterns = config.CUSTOM_EINK_UA_PATTERNS || [];
+  if (customPatterns.length > 0 && userAgent) {
+    isCustomEink = customPatterns.some(pattern => {
+      // If pattern starts and ends with /, treat as regex
+      if (typeof pattern === 'string' && pattern.startsWith('/') && pattern.endsWith('/')) {
+        try {
+          const regexStr = pattern.slice(1, -1);
+          const regex = new RegExp(regexStr);
+          return regex.test(userAgent);
+        } catch (e) {
+          log(`Invalid regex pattern in CUSTOM_EINK_UA_PATTERNS: ${pattern}`, false);
+          return false;
+        }
+      }
+      // Otherwise treat as case-insensitive substring match
+      return userAgent.toLowerCase().includes(pattern.toLowerCase());
+    });
+  }
+
   // Add to response locals so it's available in all templates
-  res.locals.isKindle = isKindle || isEink;
+  res.locals.isKindle = isKindle || isEink || isCustomEink;
   res.locals.userAgent = userAgent;
 
-  log(`Device detection: ${isKindle || isEink ? 'E-ink/Kindle' : 'Regular'} - ${userAgent}`, true);
+  log(`Device detection: ${isKindle || isEink || isCustomEink ? 'E-ink/Kindle' : 'Regular'} - ${userAgent}`, true);
 
   next();
 }

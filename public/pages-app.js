@@ -400,8 +400,8 @@
         // Use percentages to scale with screen size
         var windowWidth = window.innerWidth || document.documentElement.clientWidth || 0;
 
-        // Minimum swipe distance: 5% of screen width, with a minimum of 30px
-        state.swipeMinDistance = Math.max(30, Math.floor(windowWidth * 0.2));
+        // Minimum swipe distance
+        state.swipeMinDistance = Math.max(30, Math.floor(windowWidth * 0.1));
 
         console.log('Swipe thresholds calculated:', {
             minDistance: state.swipeMinDistance,

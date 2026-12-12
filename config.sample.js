@@ -15,5 +15,12 @@ module.exports = {
 
   // Slow request reporting threshold in milliseconds (optional - defaults to 1000ms)
   // Requests taking longer than this will be logged regardless of VERBOSE_LOGS setting
-  SLOW_REQUEST_THRESHOLD: 1000
+  SLOW_REQUEST_THRESHOLD: 1000,
+
+  // Custom User-Agent patterns for E-Ink device detection (optional)
+  // Add regex patterns (strings) or exact strings to match against User-Agent headers
+  // Examples:
+  //   ['my-custom-device', 'special-browser/1.0']
+  //   ['/custom.*device/i']  // regex pattern (case-insensitive)
+  CUSTOM_EINK_UA_PATTERNS: []
 };
