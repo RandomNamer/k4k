@@ -66,3 +66,8 @@ ehthumbs.db
 Thumbs.db 
 
 /api_docs/*
+# Super resolution: built binary and Core ML models (see sr/README.md)
+sr/bin/
+sr/models/
+
+*.log

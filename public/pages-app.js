@@ -55,6 +55,7 @@
             state.currentPage = window.READER_DATA.currentPage;
             state.totalPages = window.READER_DATA.totalPages;
             state.pageQuery = window.READER_DATA.pageQuery || '';
+            state.srGate = window.READER_DATA.srGate || null;
             state.pages = window.READER_DATA.pages;
             state.book = window.READER_DATA.book;
         }
@@ -100,6 +101,12 @@
         preloadNextPage();
 
         window.addEventListener('pagehide', releasePageImages, false);
+        // Super resolution: leaving the book stops this visit's run on the server.
+        if (state.srGate && state.srGate.rid && navigator.sendBeacon) {
+            window.addEventListener('pagehide', function () {
+                navigator.sendBeacon('/api/sr/cancel/' + state.bookId + '?r=' + state.srGate.rid);
+            }, false);
+        }
         window.onunload = function () {};
 
         // Hide toolbar initially for full-screen experience
@@ -686,8 +693,16 @@
     }
 
     // A page image's URL; on the basic tier pageQuery asks for the transcoded page (?w=&h=).
+    // With super resolution on (?sr=1), only pages under the size gate ask for it; larger pages load as they are.
     function pageUrl(pageNumber) {
-        return '/api/books/' + state.bookId + '/pages/' + pageNumber + state.pageQuery;
+        var query = state.pageQuery;
+        if (state.srGate && query.indexOf('?sr=1') === 0) {
+            var p = state.pages && state.pages[pageNumber - 1];
+            var ok = p && p.width && p.height && Math.min(p.width, p.height) < state.srGate.maxShortEdge &&
+                p.width * p.height <= state.srGate.maxInputMP * 1e6;
+            if (!ok) query = '';
+        }
+        return '/api/books/' + state.bookId + '/pages/' + pageNumber + query;
     }
 
     // Leaving the reader: drop both page images so the browser can free their decoded bitmaps (each original

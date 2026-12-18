@@ -8,3 +8,8 @@
     <a class="menu-item<%= locals.tierOverride === t ? ' is-current' : '' %>" href="/tier/<%= t %>"><%= tierLabels[t] %></a>
 <% }); %>
 <a class="menu-item<%= locals.tierOverride ? '' : ' is-current' %>" href="/tier/auto">Auto (<%= tierLabels[detectedTier] %>)</a>
+<% if (locals.srAvailable && tier === 'enhanced') { %>
+<div class="menu-label">AI clean-up (2x)</div>
+<a class="menu-item<%= locals.srOn ? ' is-current' : '' %>" href="/sr/on">On</a>
+<a class="menu-item<%= locals.srOn ? '' : ' is-current' %>" href="/sr/off">Off</a>
+<% } %>

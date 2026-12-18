@@ -79,13 +79,13 @@
             <!-- Page image -->
             <div class="page-container" id="page-container">
                 <img id="page-a"
-                     src="/api/books/<%= bookId %>/pages/<%= initialPage %><%= pageQuery %>"
+                     src="/api/books/<%= bookId %>/pages/<%= initialPage %><%= pageQueryFor(initialPage) %>"
                      alt="Page <%= initialPage %>"
                      class="page-image"
                      style="visibility: visible;">
 
                 <img id="page-b"
-                     src="<%= initialPage < totalPages ? `/api/books/${bookId}/pages/${initialPage + 1}${pageQuery}` : '' %>"
+                     src="<%= initialPage < totalPages ? `/api/books/${bookId}/pages/${initialPage + 1}${pageQueryFor(initialPage + 1)}` : '' %>"
                      alt="<%= initialPage < totalPages ? `Page ${initialPage + 1}` : '' %>"
                      class="page-image"
                      style="visibility: hidden;">
@@ -112,6 +112,7 @@
             currentPage: <%- scriptJson(initialPage) %>,
             totalPages: <%- scriptJson(totalPages) %>,
             pageQuery: <%- scriptJson(pageQuery) %>,
+            srGate: <%- scriptJson(srGate) %>,
             pages: <%- scriptJson(pages) %>,
             book: <%- scriptJson(book) %>
         };

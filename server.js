@@ -6,12 +6,19 @@ const express = require('express');
 const fetch = require('node-fetch');
 const sharp = require('sharp');
 const config = require('./config');
+const srModule = require('./sr/sr');
 const app = express();
 
 const KOMGA_API = config.KOMGA_API;
 const TOKEN = config.TOKEN;
 const VERBOSE_LOGS = config.VERBOSE_LOGS || false;
 const SLOW_REQUEST_THRESHOLD = config.SLOW_REQUEST_THRESHOLD || 1000;
+// Super resolution for the enhanced tier (sr/): needs sr/bin/k4ksr (sr/build.sh) and the model in sr/models/.
+const SR = srModule.create({
+  fetchPage: async (bookId, n) => (await fetchKomgaBinary(`/books/${bookId}/pages/${n}`)).buffer(),
+  log: (m) => console.log(`[${new Date().toISOString()}] ${m}`),
+  ...(config.SR || {})
+});
 
 // Unified logging function
 // isDebug: true for debug level, false for info level
@@ -193,8 +200,13 @@ function deviceContext(req, res, next) {
   res.locals.bodyClass = (res.locals.isEink ? 'kindle-mode ' : '') + 'tier-' + tier;
   // The query the reader adds to page URLs: on the basic tier the viewport in device pixels (the page comes
   // back transcoded to fit it); nothing elsewhere, or before vp.js has reported a viewport.
+  // Enhanced tier with super resolution switched on (cookie k4k_sr, menu): page URLs carry ?sr=1, so the browser
+  // caches the enhanced and the original page apart.
+  res.locals.srAvailable = SR.available;
+  res.locals.srOn = SR.available && tier === 'enhanced' && readCookie(req, 'k4k_sr') === '1';
   res.locals.pageQuery = tier === 'basic' && viewport
-    ? `?w=${Math.round(viewport.width * viewport.dpr)}&h=${Math.round(viewport.height * viewport.dpr)}` : '';
+    ? `?w=${Math.round(viewport.width * viewport.dpr)}&h=${Math.round(viewport.height * viewport.dpr)}`
+    : res.locals.srOn ? '?sr=1' : '';
   // Text for e-ink, symbol or emoji elsewhere: e-ink fonts lack many of them.
   res.locals.ui = (fancy, plain) => (res.locals.isEink ? plain : fancy);
   res.locals.userAgent = userAgent;
@@ -204,6 +216,31 @@ function deviceContext(req, res, next) {
 }
 
 app.use(deviceContext);
+
+// Back to the page a menu link was clicked on (Referer), on this site only.
+function backTo(req) {
+  let target = '/';
+  try {
+    const url = new URL(req.get('Referer') || '/', `http://${req.get('Host')}`);
+    if (url.host === req.get('Host')) target = url.pathname + url.search;
+  } catch (e) { /* keep "/" */ }
+  return target;
+}
+
+// Super resolution on/off for this browser (enhanced tier): /sr/on, /sr/off.
+app.get('/sr/:state', (req, res) => {
+  const { state } = req.params;
+  if (state === 'on') res.append('Set-Cookie', 'k4k_sr=1; Path=/; Max-Age=31536000; SameSite=Lax');
+  else if (state === 'off') res.append('Set-Cookie', 'k4k_sr=; Path=/; Max-Age=0; SameSite=Lax');
+  else return res.status(404).render('error', { error: 'Page not found' });
+  res.redirect(backTo(req));
+});
+app.get('/api/sr/status', (req, res) => res.json(SR.status()));
+// The reader is leaving a book (pagehide beacon): stop that visit's run.
+app.post('/api/sr/cancel/:bookId', (req, res) => {
+  const rid = /^[0-9a-f]{12}$/.test(req.query.r || '') ? req.query.r : null;
+  res.json({ cancelled: rid ? SR.cancel(req.params.bookId, rid) : false });
+});
 
 // Tier override for this browser (a menu link, or testing): /tier/basic|enhanced-eink|enhanced, /tier/auto clears it.
 app.get('/tier/:tier', (req, res) => {
@@ -215,14 +252,7 @@ app.get('/tier/:tier', (req, res) => {
   } else {
     return res.status(404).render('error', { error: 'Page not found' });
   }
-  // Back to where the link was, on this site only.
-  const back = req.get('Referer') || '/';
-  let target = '/';
-  try {
-    const url = new URL(back, `http://${req.get('Host')}`);
-    if (url.host === req.get('Host')) target = url.pathname + url.search;
-  } catch (e) { /* keep "/" */ }
-  res.redirect(target);
+  res.redirect(backTo(req));
 });
 
 // Route ids go into Komga URLs. Komga ids are alphanumeric; anything else (e.g. "..%2Fusers")
@@ -471,10 +501,19 @@ app.get('/book/:bookId', async (req, res) => {
       log(`Starting book ${bookId} from page 1`, true);
     }
 
+    // Super resolution: only pages under the size gate get ?sr=1 (the same rule the server and k4ksr apply).
+    // Each reader visit gets an id (r=) on its page URLs and in its leave beacon, so a beacon from a page being left
+    // can only cancel the run that visit started, never the run a reload just started.
+    const srPage = (n) => { const p = pages[n - 1]; return !!(p && SR.eligible(p.width, p.height)); };
+    const srRid = res.locals.srOn ? crypto.randomBytes(6).toString('hex') : null;
+    const srQuery = srRid ? `?sr=1&r=${srRid}` : null;
     res.render('pages', {
       book,
       pages,
       bookId,
+      pageQuery: srQuery || res.locals.pageQuery,
+      pageQueryFor: (n) => (srQuery ? (srPage(n) ? srQuery : '') : res.locals.pageQuery),
+      srGate: srRid ? { ...SR.gate, rid: srRid } : null,
       initialPage: initialPage,
       totalPages: pages.length
     });
@@ -659,8 +698,36 @@ async function transcodePage(bookId, pageNumber, box) {
   }
 }
 
+// Komga's page list per book ({ number, width, height }): the super-resolution size gate and look-ahead use it.
+const pagesInfoCache = new Map();
+async function pagesInfo(bookId) {
+  if (!pagesInfoCache.has(bookId)) {
+    const pages = await fetchKomga(`/books/${bookId}/pages`);
+    if (pagesInfoCache.size > 2000) pagesInfoCache.clear();
+    pagesInfoCache.set(bookId, pages.map((p) => ({ number: p.number, width: p.width, height: p.height })));
+  }
+  return pagesInfoCache.get(bookId);
+}
+
 app.get('/api/books/:bookId/pages/:pageNumber', async (req, res) => {
   const { bookId, pageNumber } = req.params;
+  // Enhanced tier, super resolution on: the 2x clean-up of the page (or the original when it is already good).
+  if (req.query.sr === '1' && SR.available) {
+    try {
+      const rid = /^[0-9a-f]{12}$/.test(req.query.r || '') ? req.query.r : null;
+      const r = await SR.page(bookId, Number(pageNumber), await pagesInfo(bookId), rid);
+      if (r.file) {
+        res.set('Content-Type', 'image/jpeg');
+        res.set('Cache-Control', 'public, max-age=3600');
+        res.set('X-K4K-SR', r.info);
+        return res.sendFile(r.file);
+      }
+      res.set('X-K4K-SR', r.skipped ? `original: ${r.skipped}` : `original: ${r.error}`);
+    } catch (error) {
+      console.error(`SR failed (${bookId}/${pageNumber}):`, error.message);
+      res.set('X-K4K-SR', 'original: error');
+    }
+  }
   const box = pageBox(req.query);
   if (box) {
     try {
